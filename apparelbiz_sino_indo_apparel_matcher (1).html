@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApparelBiz — Sino-Indo Apparel Matcher (Interactive Prototype)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF7F2;
+      color: #2C1E16;
+      margin: 0;
+    }
+    .font-serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // Inline SVG icon set for crisp rendering across browsers and canvas captures
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const icons = {
+        checkCircle: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        sparkles: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />,
+        filter: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />,
+        sliders: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />,
+        arrowRight: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />,
+        arrowLeft: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m7 7h18" />,
+        bookmark: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />,
+        scale: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />,
+        send: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />,
+        packageIcon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />,
+        shield: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />,
+        eye: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />,
+        eyeOff: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />,
+        reset: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />,
+        clipboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />,
+        alert: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        close: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />,
+        building: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />,
+        bag: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />,
+        check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />,
+        chevronRight: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />,
+        pin: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z" />,
+        lang: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />,
+        login: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />,
+        userPlus: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />,
+        layers: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />,
+        dollar: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        heart: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />,
+      };
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {icons[name] || icons.sparkles}
+        </svg>
+      );
+    };
+
+    // Decorative Sino-Indo Kawung & cloud lattice banner
+    const CulturalMotifBanner = () => (
+      <div className="w-full h-3 overflow-hidden opacity-35 pointer-events-none select-none" aria-hidden="true">
+        <svg width="100%" height="12" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="sino-indo-lattice" x="0" y="0" width="48" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="6" cy="6" r="4" fill="none" stroke="#B93829" strokeWidth="1" />
+              <circle cx="6" cy="6" r="1.2" fill="#C8963E" />
+              <path d="M16 9 H22 V3 H28 V9 H34" fill="none" stroke="#4A3222" strokeWidth="1" />
+              <circle cx="41" cy="6" r="3" fill="none" stroke="#C8963E" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="12" fill="url(#sino-indo-lattice)" />
+        </svg>
+      </div>
+    );
+
+    const SinoIndoCrest = () => (
+      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#B93829] via-[#9E2A1D] to-[#4A3222] text-[#FAF7F2] flex items-center justify-center font-serif font-bold shadow-sm border border-[#C8963E]/60 relative">
+        <span className="tracking-tight text-sm">AB</span>
+        <span className="w-2 h-2 rounded-full bg-[#D9A74A] absolute -top-0.5 -right-0.5 border border-[#FAF7F2]" aria-hidden="true" />
+      </div>
+    );
+
+    const CULTURAL_MEDIA = {
+      heroMain: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80",
+      heroBatik: "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&w=800&q=80",
+      heroSilkLoom: "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=800&q=80",
+      onboardingStory: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80",
+    };
+
+    const TRANSLATIONS = {
+      en: {
+        brandSub: "Sino-Indo Apparel Matcher",
+        tagline: "Verified. Matched. Connected. Bridging Cultures in the Apparel Industry.",
+        loginBtn: "Sign In",
+        registerBtn: "Get Started / Register",
+        demoQuickBtn: "Instant Demo Login",
+        roleWholesaler: "Indonesian Wholesaler",
+        roleManufacturer: "China Manufacturer",
+        heroEyebrow: "Cross-Border B2B Apparel Intelligence",
+        heroTitle: "Bridging Cultures in the Apparel Industry",
+        heroDesc: "AI-powered matchmaking connecting verified Chinese apparel factories (Guangzhou, Keqiao, Shenzhen, Yiwu) with Indonesian wholesale buyers (Tanah Abang, Bandung, Surabaya) through cultural fit, tropical fabric specs, and transparent MOQs.",
+        heroStat1Title: "96% Cultural & Climate Fit",
+        heroStat1Desc: "Tailored for modest wear, Lebaran capsules & tropical GSM fabrics",
+        heroStat2Title: "Verified Trade Credentials",
+        heroStat2Desc: "NIB & Unified Social Credit Code business verification",
+        heroStat3Title: "Direct Sample & Bulk RFQ",
+        heroStat3Desc: "Dual-currency pricing (USD / IDR / CNY) & live shipment tracking",
+        regHeader: "Create Your ApparelBiz Trade Account",
+        regSub: "Complete 3 quick steps to verify your business and calibrate your AI apparel matcher.",
+        regStep1: "1. Trade Role",
+        regStep2: "2. Credentials & Verification",
+        regStep3: "3. AI Sourcing Preferences",
+        fullNameLabel: "Full Name *",
+        emailLabel: "Business Email *",
+        passwordLabel: "Password *",
+        companyLabel: "Company / Factory Name *",
+        cityLabel: "Primary Trade Hub / City *",
+        regIdLabelId: "Indonesian Business ID (NIB) *",
+        regIdLabelZh: "China Unified Social Credit Code (USCC) *",
+        verifyRegIdBtn: "Verify ID",
+        verifiedBadge: "Verified Entity",
+        nextStepBtn: "Continue",
+        backBtn: "Back",
+        completeRegBtn: "Complete Registration & Launch Matcher",
+        aiCalibratingTitle: "Calibrating Your Sino-Indo AI Apparel Matcher...",
+        aiCalibratingSub: "Analyzing tropical fabric GSM, modest silhouette demand, MOQ caps & verified trade partners.",
+        flow1Label: "Register & Profile",
+        flow2Label: "AI Match Discovery",
+        flow3Label: "Partner & Sample/RFQ",
+        flow4Label: "Shortlist & Tracker",
+        discoveryTitleBuyer: "Recommended China Apparel Manufacturers",
+        discoveryTitleMfr: "Recommended Indonesian Wholesale Buyers",
+        discoverySub: "Ranked by category alignment, MOQ fit, tropical/modest cultural demand, unit economics, and export verification.",
+        whyMatchTitle: "Why This Match",
+        inspectBtn: "Inspect & Request Sample / RFQ",
+        shortlistBtn: "Shortlist",
+        savedBtn: "Saved",
+        compareBtn: "Compare",
+        comparingBtn: "Comparing",
+        requestSampleTab: "Request Sample",
+        sendRfqTab: "Send Bulk RFQ",
+        submitSampleBtn: "Submit Sample Request",
+        submitRfqBtn: "Submit Bulk RFQ",
+        shortlistHeader: "Shortlisted Partners, Comparison Matrix & Active Inquiries",
+        compareMatrixTitle: "Side-by-Side Partner Comparison",
+        trackerTitle: "Sample & RFQ Status Tracker",
+        advanceStatusBtn: "Advance Status",
+        logoutBtn: "Sign Out / Landing",
+      },
+      id: {
+        brandSub: "Pencocokan Bisnis Pakaian Sino-Indo",
+        tagline: "Terverifikasi. Cocok. Terhubung. Menjembatani Budaya di Industri Pakaian.",
+        loginBtn: "Masuk",
+        registerBtn: "Mulai / Daftar Sekarang",
+        demoQuickBtn: "Masuk Demo Instan",
+        roleWholesaler: "Grosir Indonesia",
+        roleManufacturer: "Produsen Tiongkok",
+        heroEyebrow: "Kecerdasan B2B Pakaian Lintas Negara",
+        heroTitle: "Menjembatani Budaya di Industri Pakaian",
+        heroDesc: "Sistem rekomendasi AI yang menghubungkan pabrik garmen terverifikasi di Tiongkok (Guangzhou, Keqiao, Shenzhen, Yiwu) dengan grosir Indonesia (Tanah Abang, Bandung, Surabaya) berdasarkan kecocokan budaya, spesifikasi kain tropis, dan MOQ transparan.",
+        heroStat1Title: "96% Kecocokan Budaya & Iklim",
+        heroStat1Desc: "Dirancang untuk busana muslim, koleksi Lebaran & kain tropis sejuk",
+        heroStat2Title: "Kredensial Bisnis Terverifikasi",
+        heroStat2Desc: "Verifikasi legalitas NIB Indonesia & Kode Kredit Sosial Tiongkok",
+        heroStat3Title: "Sampel & RFQ Grosir Langsung",
+        heroStat3Desc: "Konversi harga USD / IDR / CNY & pelacakan pesanan real-time",
+        regHeader: "Buat Akun Dagang ApparelBiz Anda",
+        regSub: "Selesaikan 3 langkah singkat untuk verifikasi bisnis dan kalibrasi pencocokan AI.",
+        regStep1: "1. Peran Bisnis",
+        regStep2: "2. Kredensial & Verifikasi",
+        regStep3: "3. Preferensi Produk AI",
+        fullNameLabel: "Nama Lengkap *",
+        emailLabel: "Email Bisnis *",
+        passwordLabel: "Kata Sandi *",
+        companyLabel: "Nama Perusahaan / Pabrik *",
+        cityLabel: "Pusat Perdagangan / Kota *",
+        regIdLabelId: "Nomor Induk Berusaha (NIB) *",
+        regIdLabelZh: "Kode Kredit Sosial Terpadu Tiongkok *",
+        verifyRegIdBtn: "Verifikasi ID",
+        verifiedBadge: "Entitas Terverifikasi",
+        nextStepBtn: "Lanjutkan",
+        backBtn: "Kembali",
+        completeRegBtn: "Selesaikan Pendaftaran & Buka Rekomendasi",
+        aiCalibratingTitle: "Mengkalibrasi Pencocokan AI Sino-Indo Anda...",
+        aiCalibratingSub: "Menganalisis spesifikasi kain tropis, permintaan busana muslim, batas MOQ & mitra terverifikasi.",
+        flow1Label: "Daftar & Profil",
+        flow2Label: "Rekomendasi AI",
+        flow3Label: "Detail & Sampel/RFQ",
+        flow4Label: "Daftar Pilihan & Lacak",
+        discoveryTitleBuyer: "Rekomendasi Produsen Pakaian Tiongkok",
+        discoveryTitleMfr: "Rekomendasi Pembeli Grosir Indonesia",
+        discoverySub: "Diurutkan berdasarkan kecocokan kategori, batas MOQ, permintaan musiman/budaya, harga satuan, dan verifikasi ekspor.",
+        whyMatchTitle: "Alasan Kecocokan",
+        inspectBtn: "Lihat Detail & Minta Sampel / RFQ",
+        shortlistBtn: "Simpan",
+        savedBtn: "Tersimpan",
+        compareBtn: "Bandingkan",
+        comparingBtn: "Dibandingkan",
+        requestSampleTab: "Minta Sampel",
+        sendRfqTab: "Kirim RFQ Grosir",
+        submitSampleBtn: "Kirim Permintaan Sampel",
+        submitRfqBtn: "Kirim RFQ Grosir",
+        shortlistHeader: "Mitra Tersimpan, Matriks Perbandingan & Pelacakan Pesanan",
+        compareMatrixTitle: "Perbandingan Mitra Berdampingan",
+        trackerTitle: "Pelacak Status Sampel & RFQ",
+        advanceStatusBtn: "Perbarui Status",
+        logoutBtn: "Keluar / Beranda",
+      },
+      zh: {
+        brandSub: "中印服装智能匹配平台",
+        tagline: "权威认证 · 精准匹配 · 跨境互联 · 搭建中印服装产业文化桥梁",
+        loginBtn: "登录",
+        registerBtn: "立即注册 / 开启匹配",
+        demoQuickBtn: "一键演示登录",
+        roleWholesaler: "印尼批发采购商",
+        roleManufacturer: "中国服装生产商",
+        heroEyebrow: "中印跨境服装B2B智能推荐系统",
+        heroTitle: "搭建中印服装产业的文化与贸易桥梁",
+        heroDesc: "基于AI智能匹配算法，精准连接中国优质服装产业带（广州、柯桥、深圳、义乌）与印尼核心批发市场（丹拿望 Tanah Abang、万隆、泗水），深度适配热带面料克重、穆斯林/斋月服饰文化需求及透明起订量。",
+        heroStat1Title: "96% 文化与热带气候适配",
+        heroStat1Desc: "专为穆斯林服饰、斋月开斋节系列及透气凉感面料打造",
+        heroStat2Title: "双边企业资质核验",
+        heroStat2Desc: "支持印尼 NIB 商业登记号与中国统一社会信用代码核验",
+        heroStat3Title: "在线申样与大货询盘 (RFQ)",
+        heroStat3Desc: "支持美元 / 印尼盾 / 人民币实时换算与全流程订单追踪",
+        regHeader: "创建您的 ApparelBiz 跨境贸易账户",
+        regSub: "仅需 3 步完成企业资质认证与 AI 采购/供货偏好校准。",
+        regStep1: "1. 选择贸易角色",
+        regStep2: "2. 账户与企业认证",
+        regStep3: "3. AI 选品与匹配偏好",
+        fullNameLabel: "联系人姓名 *",
+        emailLabel: "企业邮箱 *",
+        passwordLabel: "登录密码 *",
+        companyLabel: "公司 / 工厂全称 *",
+        cityLabel: "所在产业带 / 城市 *",
+        regIdLabelId: "印尼商业登记号 (NIB) *",
+        regIdLabelZh: "统一社会信用代码 (USCC) *",
+        verifyRegIdBtn: "立即核验",
+        verifiedBadge: "已认证企业",
+        nextStepBtn: "下一步",
+        backBtn: "上一步",
+        completeRegBtn: "完成注册并启动 AI 匹配",
+        aiCalibratingTitle: "正在为您校准中印服装 AI 匹配引擎...",
+        aiCalibratingSub: "正在分析热带气候面料克重、斋月服饰需求、起订量上限及认证贸易伙伴。",
+        flow1Label: "注册与贸易档案",
+        flow2Label: "AI 智能匹配大厅",
+        flow3Label: "工厂详情与申样/询盘",
+        flow4Label: "对比清单与订单追踪",
+        discoveryTitleBuyer: "为您推荐的中国优质服装生产商",
+        discoveryTitleMfr: "为您推荐的印尼核心服装批发商",
+        discoverySub: "综合品类契合度、起订量 (MOQ)、热带及文化需求匹配度、单价预算与出口认证进行智能排序。",
+        whyMatchTitle: "AI 匹配推荐理由",
+        inspectBtn: "查看详情并申样 / 发送询盘",
+        shortlistBtn: "加入收藏",
+        savedBtn: "已收藏",
+        compareBtn: "加入对比",
+        comparingBtn: "对比中",
+        requestSampleTab: "申请样品",
+        sendRfqTab: "发送大货询盘 (RFQ)",
+        submitSampleBtn: "提交样品申请",
+        submitRfqBtn: "提交大货询盘",
+        shortlistHeader: "已收藏合作伙伴、多维对比矩阵与询盘追踪",
+        compareMatrixTitle: "合作伙伴横向对比矩阵",
+        trackerTitle: "样品与大货询盘状态追踪",
+        advanceStatusBtn: "推进状态",
+        logoutBtn: "退出 / 返回首页",
+      },
+    };
+
+    const MANUFACTURERS = [
+      {
+        id: "mfr-gz-modest",
+        name: "Lingnan Modest & Silk Textile Co., Ltd.",
+        founderName: "Lin Meihua (林美华) • Master Patternmaker",
+        city: "Guangzhou, Guangdong",
+        originTag: "Guangzhou Silk & Modest Cluster",
+        imageUrl: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Guangzhou Haizhu draping studio • 145 GSM airflow crepe",
+        verified: true,
+        verificationTier: "Gold Export Verified",
+        yearsExport: 11,
+        categories: ["Modest Wear & Abayas", "Ramadan / Lebaran Capsule", "Breathable Casuals"],
+        moq: 150,
+        unitPriceUsd: 6.4,
+        leadTimeDays: 18,
+        fabricSpecs: "145 GSM Airflow Crinkle Crepe & Cooling Modal-Chiffon",
+        climateFit: "Ultra-breathable, anti-wrinkle, high opacity for tropical humidity",
+        culturalFit: "Loose modest silhouettes, extended tunic cuts, Lebaran earth & jewel tones",
+        targetHubs: ["Tanah Abang (Jakarta)", "Pasar Baru (Bandung)", "Surabaya"],
+        shippingNote: "HS 6204 ready; supports LCL sea freight to Tanjung Priok & air express samples",
+        completedOrders: 148,
+        baseMatch: 96,
+      },
+      {
+        id: "mfr-sx-active",
+        name: "Keqiao CloudKnit Performance Mills",
+        founderName: "Zhang Haoran (张浩然) • Mill Director",
+        city: "Shaoxing (Keqiao), Zhejiang",
+        originTag: "Keqiao Ancient Textile Hub",
+        imageUrl: "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Shaoxing Keqiao weaving looms • Bamboo-cooling yarn",
+        verified: true,
+        verificationTier: "Platinum Mill Partner",
+        yearsExport: 9,
+        categories: ["Breathable Casuals", "Streetwear & Oversized", "Modest Wear & Abayas"],
+        moq: 300,
+        unitPriceUsd: 4.85,
+        leadTimeDays: 14,
+        fabricSpecs: "210 GSM Ice-Silk Interlock & Moisture-Wicking Bamboo Cotton",
+        climateFit: "Sweat-wicking cooling yarn tailored for warm Southeast Asian climates",
+        culturalFit: "Relaxed everyday tunics, long-sleeve athletic layers & minimalist street sets",
+        targetHubs: ["Jakarta", "Surabaya", "Medan"],
+        shippingNote: "Direct Keqiao-Ningbo consolidation; full size grading & custom hangtags",
+        completedOrders: 212,
+        baseMatch: 92,
+      },
+      {
+        id: "mfr-sz-street",
+        name: "Shenzhen Pulse Urban Garment Studio",
+        founderName: "Wu Zixuan (吴子轩) • Creative Lead",
+        city: "Shenzhen, Guangdong",
+        originTag: "Shenzhen Contemporary Atelier",
+        imageUrl: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Shenzhen Nanshan cutting table • Ring-spun cotton",
+        verified: true,
+        verificationTier: "Verified Export Supplier",
+        yearsExport: 7,
+        categories: ["Streetwear & Oversized", "Breathable Casuals"],
+        moq: 200,
+        unitPriceUsd: 5.5,
+        leadTimeDays: 16,
+        fabricSpecs: "260 GSM Combed Ring-Spun Cotton French Terry & Poplin",
+        climateFit: "Mid-light terry loop prevents overheating while holding boxy streetwear drape",
+        culturalFit: "Youth urban oversized tees, co-ord sets & high-rotation social commerce drops",
+        targetHubs: ["Bandung", "Jakarta", "Yogyakarta"],
+        shippingNote: "Small-batch multi-SKU split allowed; digital tech-pack & print strike-offs",
+        completedOrders: 94,
+        baseMatch: 88,
+      },
+      {
+        id: "mfr-yw-kids",
+        name: "Yiwu Harmony Family & Festive Apparel",
+        founderName: "Zhou Xiaoling (周晓玲) • Export Lead",
+        city: "Yiwu, Zhejiang",
+        originTag: "Yiwu Festive & Family Hub",
+        imageUrl: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Yiwu family Sarimbit capsule line • Soft poplin",
+        verified: true,
+        verificationTier: "Gold Export Verified",
+        yearsExport: 13,
+        categories: ["Kids & Family Sets", "Ramadan / Lebaran Capsule", "Modest Wear & Abayas"],
+        moq: 120,
+        unitPriceUsd: 3.9,
+        leadTimeDays: 21,
+        fabricSpecs: "165 GSM Soft Poplin Cotton & Brushed Rayon Lawn",
+        climateFit: "Lightweight woven cotton ideal for all-day festive visits & kids comfort",
+        culturalFit: "Matching family Lebaran (Sarimbit) sets, kids koko & modest dresses",
+        targetHubs: ["Tanah Abang (Jakarta)", "Surabaya", "Makassar"],
+        shippingNote: "Yiwu consolidation warehouse; bundled family-pack cartons",
+        completedOrders: 305,
+        baseMatch: 91,
+      },
+      {
+        id: "mfr-gz-heritage",
+        name: "Pearl River Resort & Batik-Ready Atelier",
+        founderName: "Liang Jianfeng (梁建峰) • Print Artisan",
+        city: "Guangzhou, Guangdong",
+        originTag: "Guangzhou Print Atelier",
+        imageUrl: "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Natural-drape viscose & custom motif printing",
+        verified: false,
+        verificationTier: "Pending Audit (Docs Submitted)",
+        yearsExport: 5,
+        categories: ["Breathable Casuals", "Ramadan / Lebaran Capsule", "Kids & Family Sets"],
+        moq: 250,
+        unitPriceUsd: 5.95,
+        leadTimeDays: 24,
+        fabricSpecs: "150 GSM Viscose Rayon & Linen-Blend Slub Weave",
+        climateFit: "Airy drape suited for coastal & tropical resort/casual wear",
+        culturalFit: "Relaxed resort shirts, kaftans & heritage-inspired printed panels",
+        targetHubs: ["Bali / Denpasar", "Jakarta", "Bandung"],
+        shippingNote: "Sample swatches ship in 5 days; export license under review",
+        completedOrders: 41,
+        baseMatch: 79,
+      },
+    ];
+
+    const INDONESIAN_BUYERS = [
+      {
+        id: "buy-jkt-alam",
+        name: "PT Nuansa Modest Nusantara",
+        founderName: "Ibu Siti Rahmawati • Head Merchandiser",
+        city: "Tanah Abang, Jakarta",
+        originTag: "Jakarta Tanah Abang Flagship",
+        imageUrl: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Tanah Abang Blok A showroom • Lebaran & modest collections",
+        verified: true,
+        verificationTier: "Verified Wholesale Buyer",
+        yearsExport: 8,
+        categories: ["Modest Wear & Abayas", "Ramadan / Lebaran Capsule"],
+        moq: 200,
+        unitPriceUsd: 6.2,
+        leadTimeDays: 20,
+        fabricSpecs: "Target: Cooling Crepe, Satin Silk & Breathable Chiffon (130–160 GSM)",
+        climateFit: "Needs breathable, non-clingy drapes for Jakarta & Sumatra retail",
+        culturalFit: "High seasonal demand for Ramadan/Lebaran & daily syar'i/modest essentials",
+        targetHubs: ["Guangzhou", "Shaoxing (Keqiao)"],
+        shippingNote: "Orders 1,500–6,000 pcs/quarter; seeks reliable multi-colorway suppliers",
+        completedOrders: 118,
+        baseMatch: 95,
+      },
+      {
+        id: "buy-bdg-urban",
+        name: "CV Kreatif Sandang Bandung",
+        founderName: "Kang Dimas Pratama • Sourcing Director",
+        city: "Bandung, West Java",
+        originTag: "Bandung Parahyangan Fashion Hub",
+        imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Bandung Dago & Pasar Baru distribution network",
+        verified: true,
+        verificationTier: "Verified Wholesale Buyer",
+        yearsExport: 6,
+        categories: ["Streetwear & Oversized", "Breathable Casuals"],
+        moq: 150,
+        unitPriceUsd: 5.2,
+        leadTimeDays: 18,
+        fabricSpecs: "Target: 200–260 GSM Combed Cotton & Cooling Interlock",
+        climateFit: "Balanced weight for Bandung & nationwide live-commerce distribution",
+        culturalFit: "Fast-moving unisex streetwear, graphic basics & casual co-ords",
+        targetHubs: ["Shenzhen", "Guangzhou"],
+        shippingNote: "Distributes to 80+ resellers; values quick re-order speed",
+        completedOrders: 86,
+        baseMatch: 90,
+      },
+      {
+        id: "buy-sby-family",
+        name: "UD Berkah Keluarga Timur",
+        founderName: "Bapak Hendra Wijaya • Managing Partner",
+        city: "Surabaya, East Java",
+        originTag: "Surabaya & East Java Hub",
+        imageUrl: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=800&q=80",
+        culturalCaption: "Surabaya Pusat Grosir • Festive family Sarimbit retail",
+        verified: true,
+        verificationTier: "Verified Wholesale Buyer",
+        yearsExport: 10,
+        categories: ["Kids & Family Sets", "Ramadan / Lebaran Capsule", "Modest Wear & Abayas"],
+        moq: 150,
+        unitPriceUsd: 4.5,
+        leadTimeDays: 22,
+        fabricSpecs: "Target: Soft Cotton Poplin & Cooling Rayon (140–170 GSM)",
+        climateFit: "High heat tolerance required for Surabaya & East Indonesia markets",
+        culturalFit: "Family Sarimbit matching sets, kids apparel & festive collections",
+        targetHubs: ["Yiwu", "Guangzhou"],
+        shippingNote: "Ships via Surabaya port; prefers pre-packed size ratios",
+        completedOrders: 134,
+        baseMatch: 89,
+      },
+    ];
+
+    const CATEGORIES = [
+      "Modest Wear & Abayas",
+      "Ramadan / Lebaran Capsule",
+      "Breathable Casuals",
+      "Streetwear & Oversized",
+      "Kids & Family Sets",
+    ];
+
+    const SEASONAL_PRIORITIES = [
+      "Ramadan & Lebaran Peak Readiness",
+      "Tropical Humidity & Cooling Fabrics",
+      "Year-Round Everyday Wholesale",
+      "Fast Trend / Social Commerce Drops",
+    ];
+
+    const INITIAL_INQUIRIES = [
+      {
+        id: "INQ-2041",
+        partnerId: "mfr-gz-modest",
+        partnerName: "Lingnan Modest & Silk Textile Co., Ltd.",
+        city: "Guangzhou, Guangdong",
+        type: "Sample Request",
+        quantity: 6,
+        unitPriceUsd: 6.4,
+        notes: "3 colorways of 145 GSM Airflow Crinkle Crepe abaya/tunic swatches + fit sample (Size M/L) for Tanah Abang buyers.",
+        status: "Sample Shipped",
+        updatedAt: "Today, 14:20",
+      },
+      {
+        id: "INQ-2038",
+        partnerId: "mfr-sx-active",
+        partnerName: "Keqiao CloudKnit Performance Mills",
+        city: "Shaoxing (Keqiao), Zhejiang",
+        type: "Bulk RFQ",
+        quantity: 600,
+        unitPriceUsd: 4.85,
+        notes: "600 pcs cooling bamboo-cotton tunics across 4 colors ahead of Q1/Ramadan stocking.",
+        status: "Quote Reviewed",
+        updatedAt: "Yesterday",
+      },
+    ];
+
+    const formatDualPrice = (usd, showMultiCurrency) => {
+      const usdStr = `$${usd.toFixed(2)}`;
+      if (!showMultiCurrency) return usdStr;
+      const idr = Math.round((usd * 15850) / 100) * 100;
+      const cny = (usd * 7.22).toFixed(1);
+      return `${usdStr} (Rp ${idr.toLocaleString("id-ID")} / ¥${cny})`;
+    };
+
+    function App() {
+      const [lang, setLang] = useState("en");
+      const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+
+      const [activeFlow, setActiveFlow] = useState("landing");
+      const [regStep, setRegStep] = useState(1);
+      const [isRegIdVerified, setIsRegIdVerified] = useState(false);
+      const [showSignInModal, setShowSignInModal] = useState(false);
+      const [loginEmail, setLoginEmail] = useState("buyer@suryamodest.co.id");
+      const [loginPassword, setLoginPassword] = useState("••••••••••");
+
+      const [role, setRole] = useState("wholesaler");
+
+      const [profile, setProfile] = useState({
+        fullName: "Rina Kartika",
+        email: "rina@suryamodest.co.id",
+        password: "TradeBridge2026!",
+        companyName: "PT Surya Modest & Wholesale",
+        cityHub: "Tanah Abang, Jakarta",
+        businessRegId: "9120104829104",
+        selectedCategories: ["Modest Wear & Abayas", "Ramadan / Lebaran Capsule", "Breathable Casuals"],
+        maxMoq: 300,
+        maxUnitPriceUsd: 7.5,
+        seasonalPriority: "Ramadan & Lebaran Peak Readiness",
+        verifiedOnlyDefault: false,
+        showIdrConversion: true,
+      });
+
+      const [draftProfile, setDraftProfile] = useState(profile);
+      const [onboardingErrors, setOnboardingErrors] = useState({});
+      const [isApplyingProfile, setIsApplyingProfile] = useState(false);
+
+      const [searchQuery, setSearchQuery] = useState("");
+      const [filterCategory, setFilterCategory] = useState("ALL");
+      const [filterMaxMoq, setFilterMaxMoq] = useState(500);
+      const [filterPriceTier, setFilterPriceTier] = useState("ALL");
+      const [filterMaxLeadDays, setFilterMaxLeadDays] = useState(30);
+      const [filterVerifiedOnly, setFilterVerifiedOnly] = useState(false);
+      const [sortBy, setSortBy] = useState("match_desc");
+      const [showFiltersDrawer, setShowFiltersDrawer] = useState(true);
+
+      const [selectedPartnerId, setSelectedPartnerId] = useState("mfr-gz-modest");
+      const [actionModalTab, setActionModalTab] = useState("sample");
+      const [actionQuantity, setActionQuantity] = useState("6");
+      const [actionNotes, setActionNotes] = useState("");
+      const [actionError, setActionError] = useState("");
+      const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+      const [lastSubmittedReceipt, setLastSubmittedReceipt] = useState(null);
+
+      const [shortlistIds, setShortlistIds] = useState(["mfr-gz-modest", "mfr-sx-active", "mfr-yw-kids"]);
+      const [compareIds, setCompareIds] = useState(["mfr-gz-modest", "mfr-sx-active"]);
+      const [inquiries, setInquiries] = useState(INITIAL_INQUIRIES);
+
+      const [toast, setToast] = useState(null);
+      const [showPrototypeBar, setShowPrototypeBar] = useState(true);
+      const [highlightHotspots, setHighlightHotspots] = useState(true);
+
+      const showToast = (message, tone = "success") => {
+        setToast({ id: Date.now(), message, tone });
+      };
+
+      const candidatePool = role === "wholesaler" ? MANUFACTURERS : INDONESIAN_BUYERS;
+
+      const scoredCandidates = useMemo(() => {
+        return candidatePool.map((item) => {
+          let score = item.baseMatch;
+          const reasons = [];
+          const overlappingCats = item.categories.filter((c) => profile.selectedCategories.includes(c));
+          if (overlappingCats.length > 0) {
+            score = Math.min(99, score + overlappingCats.length * 2);
+            reasons.push({ label: `Category Fit: ${overlappingCats[0]}`, detail: `${overlappingCats.length} matched line(s)` });
+          } else {
+            score = Math.max(62, score - 9);
+          }
+          if (item.moq <= profile.maxMoq) {
+            score = Math.min(99, score + 2);
+            reasons.push({ label: `MOQ Fit (${item.moq} pcs)`, detail: `Within ${profile.maxMoq} pc cap` });
+          } else {
+            score = Math.max(60, score - 7);
+          }
+          if (item.unitPriceUsd <= profile.maxUnitPriceUsd) {
+            reasons.push({ label: `Price Fit (${formatDualPrice(item.unitPriceUsd, false)}/pc)`, detail: `Under $${profile.maxUnitPriceUsd.toFixed(2)} target` });
+          } else {
+            score = Math.max(60, score - 5);
+          }
+          if (profile.seasonalPriority.includes("Ramadan") && item.categories.includes("Ramadan / Lebaran Capsule")) {
+            score = Math.min(99, score + 2);
+            reasons.push({ label: "Lebaran / Modest Demand", detail: "High seasonal velocity in ID" });
+          } else if (profile.seasonalPriority.includes("Tropical")) {
+            reasons.push({ label: "Tropical Climate Ready", detail: item.climateFit.split(",")[0] });
+          } else {
+            reasons.push({ label: item.originTag, detail: `${item.leadTimeDays}d lead time` });
+          }
+          if (item.verified) {
+            reasons.push({ label: item.verificationTier, detail: `${item.completedOrders} completed trades` });
+          }
+          return { ...item, matchScore: score, matchReasons: reasons.slice(0, 4) };
+        });
+      }, [candidatePool, profile]);
+
+      const filteredRecommendations = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        const list = scoredCandidates.filter((item) => {
+          if (filterCategory !== "ALL" && !item.categories.includes(filterCategory)) return false;
+          if (item.moq > filterMaxMoq) return false;
+          if (item.leadTimeDays > filterMaxLeadDays) return false;
+          if (filterVerifiedOnly && !item.verified) return false;
+          if (filterPriceTier === "UNDER_5" && item.unitPriceUsd >= 5) return false;
+          if (filterPriceTier === "5_TO_7" && (item.unitPriceUsd < 5 || item.unitPriceUsd > 7)) return false;
+          if (filterPriceTier === "OVER_7" && item.unitPriceUsd <= 7) return false;
+          if (q) {
+            const haystack = `${item.name} ${item.city} ${item.fabricSpecs} ${item.categories.join(" ")} ${item.culturalFit}`.toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+
+        return [...list].sort((a, b) => {
+          if (sortBy === "match_desc") return b.matchScore - a.matchScore;
+          if (sortBy === "moq_asc") return a.moq - b.moq;
+          if (sortBy === "price_asc") return a.unitPriceUsd - b.unitPriceUsd;
+          if (sortBy === "lead_asc") return a.leadTimeDays - b.leadTimeDays;
+          return b.matchScore - a.matchScore;
+        });
+      }, [scoredCandidates, filterCategory, filterMaxMoq, filterMaxLeadDays, filterVerifiedOnly, filterPriceTier, searchQuery, sortBy]);
+
+      const selectedPartner = useMemo(() => {
+        return scoredCandidates.find((p) => p.id === selectedPartnerId) || scoredCandidates[0];
+      }, [scoredCandidates, selectedPartnerId]);
+
+      const getPartnerById = (id) => {
+        const all = [...MANUFACTURERS, ...INDONESIAN_BUYERS];
+        return all.find((x) => x.id === id) || scoredCandidates[0];
+      };
+
+      const handleRoleSwitch = (nextRole) => {
+        setRole(nextRole);
+        const nextPool = nextRole === "wholesaler" ? MANUFACTURERS : INDONESIAN_BUYERS;
+        const defaultCompany = nextRole === "wholesaler" ? "PT Surya Modest & Wholesale" : "Guangzhou Yunshang Apparel Co., Ltd.";
+        const defaultHub = nextRole === "wholesaler" ? "Tanah Abang, Jakarta" : "Haizhu District, Guangzhou";
+        const defaultRegId = nextRole === "wholesaler" ? "9120104829104" : "91440101MA59K8219X";
+        const defaultName = nextRole === "wholesaler" ? "Rina Kartika" : "Chen Wei (陈伟)";
+        const defaultEmail = nextRole === "wholesaler" ? "rina@suryamodest.co.id" : "chenwei@yunshang-garment.cn";
+
+        setProfile((prev) => ({
+          ...prev,
+          fullName: defaultName,
+          email: defaultEmail,
+          companyName: defaultCompany,
+          cityHub: defaultHub,
+          businessRegId: defaultRegId,
+        }));
+        setDraftProfile((prev) => ({
+          ...prev,
+          fullName: defaultName,
+          email: defaultEmail,
+          companyName: defaultCompany,
+          cityHub: defaultHub,
+          businessRegId: defaultRegId,
+        }));
+        setIsRegIdVerified(false);
+        setSelectedPartnerId(nextPool[0].id);
+        setShortlistIds([nextPool[0].id, nextPool[1]?.id].filter(Boolean));
+        setCompareIds([nextPool[0].id, nextPool[1]?.id].filter(Boolean));
+        setFilterCategory("ALL");
+        setSearchQuery("");
+        showToast(`Switched perspective to ${nextRole === "wholesaler" ? t.roleWholesaler : t.roleManufacturer}`, "info");
+      };
+
+      const handleAdvanceRegStep2 = () => {
+        const errs = {};
+        if (!draftProfile.fullName || draftProfile.fullName.trim().length < 2) errs.fullName = "Please enter your full contact name.";
+        if (!draftProfile.email || !draftProfile.email.includes("@")) errs.email = "Please enter a valid business email address.";
+        if (!draftProfile.password || draftProfile.password.length < 6) errs.password = "Password must be at least 6 characters.";
+        if (!draftProfile.companyName || draftProfile.companyName.trim().length < 3) errs.companyName = "Please enter a valid company or factory name.";
+        if (!draftProfile.cityHub || !draftProfile.cityHub.trim()) errs.cityHub = "Please specify your primary trade hub or city.";
+        if (!draftProfile.businessRegId || draftProfile.businessRegId.trim().length < 6) {
+          errs.businessRegId = role === "wholesaler" ? "Please enter a valid Indonesian NIB (min 6 digits)." : "Please enter a valid Unified Social Credit Code.";
+        }
+        setOnboardingErrors(errs);
+        if (Object.keys(errs).length > 0) {
+          showToast("Please complete all required registration credentials.", "error");
+          return;
+        }
+        setRegStep(3);
+      };
+
+      const handleDemoQuickLogin = (selectedRole = role) => {
+        handleRoleSwitch(selectedRole);
+        setShowSignInModal(false);
+        setActiveFlow("discovery");
+        showToast("Signed in with verified demo account! AI recommendations loaded.", "success");
+      };
+
+      const openPartnerDetail = (partnerId, defaultTab = "sample") => {
+        const partner = getPartnerById(partnerId);
+        setSelectedPartnerId(partnerId);
+        setActionModalTab(defaultTab);
+        setActionError("");
+        setLastSubmittedReceipt(null);
+        setActionQuantity(defaultTab === "sample" ? "6" : String(partner?.moq || 200));
+        setActionNotes("");
+        setActiveFlow("detail");
+      };
+
+      const toggleShortlist = (partnerId) => {
+        const partner = getPartnerById(partnerId);
+        setShortlistIds((prev) => {
+          const exists = prev.includes(partnerId);
+          if (exists) {
+            setCompareIds((cPrev) => cPrev.filter((id) => id !== partnerId));
+            showToast(`Removed ${partner.name} from shortlist`, "info");
+            return prev.filter((id) => id !== partnerId);
+          } else {
+            showToast(`Saved ${partner.name} to shortlist`, "success");
+            return [...prev, partnerId];
+          }
+        });
+      };
+
+      const toggleCompare = (partnerId) => {
+        const partner = getPartnerById(partnerId);
+        setCompareIds((prev) => {
+          if (prev.includes(partnerId)) {
+            showToast(`Removed ${partner.name} from comparison`, "info");
+            return prev.filter((id) => id !== partnerId);
+          }
+          if (prev.length >= 3) {
+            showToast("You can compare up to 3 partners side-by-side.", "error");
+            return prev;
+          }
+          if (!shortlistIds.includes(partnerId)) {
+            setShortlistIds((sPrev) => [...sPrev, partnerId]);
+          }
+          showToast(`Added ${partner.name} to comparison`, "success");
+          return [...prev, partnerId];
+        });
+      };
+
+      const handleSaveOnboarding = (e) => {
+        e.preventDefault();
+        const errs = {};
+        if (!draftProfile.companyName.trim() || draftProfile.companyName.trim().length < 3) {
+          errs.companyName = "Please enter a valid company or wholesale business name.";
+        }
+        if (!draftProfile.cityHub.trim()) errs.cityHub = "Please specify your primary trade hub or city.";
+        if (draftProfile.selectedCategories.length === 0) errs.categories = "Select at least one apparel category.";
+        if (!draftProfile.maxMoq || Number(draftProfile.maxMoq) < 20) errs.maxMoq = "MOQ preference must be at least 20 units.";
+        if (!draftProfile.maxUnitPriceUsd || Number(draftProfile.maxUnitPriceUsd) < 1) errs.maxUnitPriceUsd = "Target unit budget must be at least $1.00 USD.";
+
+        setOnboardingErrors(errs);
+        if (Object.keys(errs).length > 0) {
+          showToast("Please fix the highlighted fields before continuing.", "error");
+          return;
+        }
+
+        setIsApplyingProfile(true);
+        setTimeout(() => {
+          const cleaned = {
+            ...draftProfile,
+            companyName: draftProfile.companyName.trim(),
+            cityHub: draftProfile.cityHub.trim(),
+            maxMoq: Number(draftProfile.maxMoq),
+            maxUnitPriceUsd: Number(draftProfile.maxUnitPriceUsd),
+          };
+          setProfile(cleaned);
+          setFilterMaxMoq(Math.max(cleaned.maxMoq, 300));
+          setFilterVerifiedOnly(cleaned.verifiedOnlyDefault);
+          setIsApplyingProfile(false);
+          setActiveFlow("discovery");
+          showToast("Registration complete! Personalized AI recommendations unlocked.", "success");
+        }, 650);
+      };
+
+      const handleSubmitAction = (e) => {
+        e.preventDefault();
+        setActionError("");
+        const qty = Number(actionQuantity);
+        const minReq = actionModalTab === "sample" ? 1 : selectedPartner.moq;
+
+        if (!Number.isFinite(qty) || qty < minReq) {
+          setActionError(
+            actionModalTab === "sample"
+              ? "Sample quantity must be at least 1 piece/swatch set."
+              : `Bulk RFQ quantity must meet or exceed this partner's MOQ of ${selectedPartner.moq} units.`
+          );
+          return;
+        }
+        if (actionNotes.trim().length < 8) {
+          setActionError("Please add brief fabric, colorway, sizing, or delivery hub notes (at least 8 characters).");
+          return;
+        }
+
+        setIsSubmittingAction(true);
+        setTimeout(() => {
+          const newInq = {
+            id: `INQ-${Math.floor(2100 + Math.random() * 899)}`,
+            partnerId: selectedPartner.id,
+            partnerName: selectedPartner.name,
+            city: selectedPartner.city,
+            type: actionModalTab === "sample" ? "Sample Request" : "Bulk RFQ",
+            quantity: qty,
+            unitPriceUsd: selectedPartner.unitPriceUsd,
+            notes: actionNotes.trim(),
+            status: actionModalTab === "sample" ? "Sample Requested" : "RFQ Sent",
+            updatedAt: "Just now",
+          };
+          setInquiries((prev) => [newInq, ...prev]);
+          if (!shortlistIds.includes(selectedPartner.id)) {
+            setShortlistIds((prev) => [...prev, selectedPartner.id]);
+          }
+          setLastSubmittedReceipt(newInq);
+          setIsSubmittingAction(false);
+          showToast(`${newInq.type} (${newInq.id}) sent to ${selectedPartner.name}!`, "success");
+        }, 500);
+      };
+
+      const advanceInquiryStatus = (inqId) => {
+        const pipeline = ["Sample Requested", "Sample Shipped", "RFQ Sent", "Quote Reviewed", "Order Confirmed"];
+        setInquiries((prev) =>
+          prev.map((inq) => {
+            if (inq.id !== inqId) return inq;
+            const idx = pipeline.indexOf(inq.status);
+            const nextStatus = idx >= 0 && idx < pipeline.length - 1 ? pipeline[idx + 1] : "Order Confirmed";
+            showToast(`Updated ${inq.id} status to "${nextStatus}"`, "success");
+            return { ...inq, status: nextStatus, updatedAt: "Updated just now" };
+          })
+        );
+      };
+
+      const handleResetPrototype = () => {
+        setRole("wholesaler");
+        setLang("en");
+        setRegStep(1);
+        setIsRegIdVerified(false);
+        const defaultProfile = {
+          fullName: "Rina Kartika",
+          email: "rina@suryamodest.co.id",
+          password: "TradeBridge2026!",
+          companyName: "PT Surya Modest & Wholesale",
+          cityHub: "Tanah Abang, Jakarta",
+          businessRegId: "9120104829104",
+          selectedCategories: ["Modest Wear & Abayas", "Ramadan / Lebaran Capsule", "Breathable Casuals"],
+          maxMoq: 300,
+          maxUnitPriceUsd: 7.5,
+          seasonalPriority: "Ramadan & Lebaran Peak Readiness",
+          verifiedOnlyDefault: false,
+          showIdrConversion: true,
+        };
+        setProfile(defaultProfile);
+        setDraftProfile(defaultProfile);
+        setOnboardingErrors({});
+        setSearchQuery("");
+        setFilterCategory("ALL");
+        setFilterMaxMoq(500);
+        setFilterPriceTier("ALL");
+        setFilterMaxLeadDays(30);
+        setFilterVerifiedOnly(false);
+        setSortBy("match_desc");
+        setSelectedPartnerId("mfr-gz-modest");
+        setShortlistIds(["mfr-gz-modest", "mfr-sx-active", "mfr-yw-kids"]);
+        setCompareIds(["mfr-gz-modest", "mfr-sx-active"]);
+        setInquiries(INITIAL_INQUIRIES);
+        setLastSubmittedReceipt(null);
+        setActiveFlow("landing");
+        showToast("Prototype reset to Landing & Registration start screen.", "info");
+      };
+
+      const flowSteps = [
+        { id: "onboarding", num: "1", label: t.flow1Label, icon: "sliders" },
+        { id: "discovery", num: "2", label: t.flow2Label, icon: "sparkles" },
+        { id: "detail", num: "3", label: t.flow3Label, icon: "packageIcon" },
+        { id: "shortlist", num: "4", label: t.flow4Label, icon: "clipboard" },
+      ];
+
+      const comparedPartners = useMemo(() => {
+        return compareIds.map((id) => getPartnerById(id)).filter(Boolean);
+      }, [compareIds, scoredCandidates]);
+
+      return (
+        <div className="min-h-screen bg-[#FAF7F2] text-[#2C1E16] flex flex-col">
+          {/* Top Prototype Navigation Bar */}
+          {showPrototypeBar ? (
+            <div className="bg-[#2C1E16] text-[#FAF7F2] border-b border-[#4A3222] px-3 sm:px-6 py-2 text-xs">
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#B93829]/30 text-[#F5D08A] font-semibold border border-[#C8963E]/40">
+                    <Icon name="sparkles" className="w-3.5 h-3.5 text-[#D9A74A]" />
+                    Interactive Web + Figma Prototype
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHighlightHotspots((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border transition cursor-pointer ${
+                      highlightHotspots
+                        ? "bg-[#C8963E]/20 text-[#F5D08A] border-[#C8963E]/50"
+                        : "bg-[#3D2A1F] text-[#D6C7B2] border-[#593E2E]"
+                    }`}
+                  >
+                    <Icon name="sparkles" className="w-3 h-3" />
+                    Hotspot Hints: {highlightHotspots ? "ON" : "OFF"}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFlow("landing")}
+                    className={`px-2.5 py-1 rounded font-medium transition cursor-pointer ${
+                      activeFlow === "landing"
+                        ? "bg-[#B93829] text-white font-semibold border border-[#D9A74A]/50"
+                        : "bg-[#3D2A1F] text-[#E6DDD0] hover:bg-[#4A3222]"
+                    }`}
+                  >
+                    0: Landing
+                  </button>
+                  {flowSteps.map((step) => (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => {
+                        if (step.id === "onboarding") setDraftProfile(profile);
+                        setActiveFlow(step.id);
+                      }}
+                      className={`px-2.5 py-1 rounded font-medium transition cursor-pointer ${
+                        activeFlow === step.id
+                          ? "bg-[#B93829] text-white font-semibold border border-[#D9A74A]/50"
+                          : "bg-[#3D2A1F] text-[#E6DDD0] hover:bg-[#4A3222]"
+                      }`}
+                    >
+                      F{step.num}: {step.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleResetPrototype}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#3D2A1F] hover:bg-[#7A2218] text-[#D6C7B2] hover:text-white border border-[#593E2E] cursor-pointer"
+                  >
+                    <Icon name="reset" className="w-3 h-3" />
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrototypeBar(false)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded text-[#D6C7B2] hover:text-white hover:bg-[#3D2A1F] cursor-pointer"
+                  >
+                    <Icon name="eyeOff" className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Hide Bar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="fixed bottom-4 right-4 z-50">
+              <button
+                type="button"
+                onClick={() => setShowPrototypeBar(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#2C1E16] text-[#FAF7F2] text-xs font-medium shadow-lg border border-[#C8963E]/40 cursor-pointer"
+              >
+                <Icon name="eye" className="w-3.5 h-3.5 text-[#D9A74A]" />
+                Show Prototype Bar
+              </button>
+            </div>
+          )}
+
+          {/* Brand Header */}
+          <header className="bg-[#FFFDF9]/95 border-b border-[#E6DDD0] sticky top-0 z-30">
+            <CulturalMotifBanner />
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <button type="button" onClick={() => setActiveFlow("landing")} className="text-left group cursor-pointer">
+                  <div className="flex items-center gap-3">
+                    <SinoIndoCrest />
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-serif font-bold text-lg sm:text-xl text-[#2C1E16] group-hover:text-[#B93829] transition">
+                          ApparelBiz
+                        </span>
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F3EDE2] text-[#8C2B1F] border border-[#DFC7A7]">
+                          {t.brandSub}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#6E5644]">{t.tagline}</p>
+                    </div>
+                  </div>
+                </button>
+
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                  <div className="inline-flex items-center rounded-xl bg-[#F3EDE2] p-1 border border-[#E6DDD0]">
+                    <span className="px-2 text-[#6E5644] flex items-center">
+                      <Icon name="lang" className="w-3.5 h-3.5 text-[#B93829]" />
+                    </span>
+                    {[
+                      { code: "en", label: "EN" },
+                      { code: "id", label: "ID" },
+                      { code: "zh", label: "中文" },
+                    ].map((item) => (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => setLang(item.code)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          lang === item.code
+                            ? "bg-[#FFFDF9] text-[#B93829] shadow-2xs border border-[#DFC7A7]"
+                            : "text-[#6E5644] hover:text-[#2C1E16]"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeFlow === "landing" ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowSignInModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D8CBB8] bg-[#FFFDF9] hover:bg-[#F3EDE2] text-xs font-semibold text-[#4A3222] cursor-pointer"
+                      >
+                        <Icon name="login" className="w-3.5 h-3.5 text-[#8C2B1F]" />
+                        {t.loginBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftProfile(profile);
+                          setRegStep(1);
+                          setActiveFlow("onboarding");
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-xs font-bold shadow-2xs cursor-pointer"
+                      >
+                        <Icon name="userPlus" className="w-3.5 h-3.5" />
+                        {t.registerBtn}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="inline-flex rounded-xl bg-[#F3EDE2] p-1 border border-[#E6DDD0]">
+                        <button
+                          type="button"
+                          onClick={() => handleRoleSwitch("wholesaler")}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                            role === "wholesaler"
+                              ? "bg-[#FFFDF9] text-[#8C2B1F] shadow-2xs border border-[#DFC7A7]"
+                              : "text-[#6E5644] hover:text-[#2C1E16]"
+                          }`}
+                        >
+                          <Icon name="bag" className="w-3.5 h-3.5" />
+                          {t.roleWholesaler}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRoleSwitch("manufacturer")}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                            role === "manufacturer"
+                              ? "bg-[#FFFDF9] text-[#4A3222] shadow-2xs border border-[#DFC7A7]"
+                              : "text-[#6E5644] hover:text-[#2C1E16]"
+                          }`}
+                        >
+                          <Icon name="building" className="w-3.5 h-3.5" />
+                          {t.roleManufacturer}
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setProfile((p) => ({ ...p, showIdrConversion: !p.showIdrConversion }))}
+                        className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl border border-[#D8CBB8] bg-[#FFFDF9] hover:bg-[#F3EDE2] text-[#4A3222] font-medium cursor-pointer"
+                      >
+                        <Icon name="dollar" className="w-3.5 h-3.5 text-[#C8963E]" />
+                        {profile.showIdrConversion ? "USD + IDR + CNY" : "USD Only"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveFlow("landing")}
+                        className="text-xs px-2.5 py-2 rounded-xl text-[#6E5644] hover:text-[#2C1E16] hover:bg-[#F3EDE2] font-medium cursor-pointer"
+                      >
+                        {t.logoutBtn}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {activeFlow !== "landing" && (
+                <nav aria-label="Core task flows" className="mt-3 pt-3 border-t border-[#ECE3D5] grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {flowSteps.map((step) => {
+                    const isActive = activeFlow === step.id;
+                    return (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => {
+                          if (step.id === "onboarding") setDraftProfile(profile);
+                          setActiveFlow(step.id);
+                        }}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-left border transition cursor-pointer ${
+                          isActive
+                            ? "bg-[#F7EFE4] border-[#B93829] text-[#2C1E16]"
+                            : "bg-[#FFFDF9] border-[#E6DDD0] text-[#6E5644] hover:border-[#C8963E]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                            isActive ? "bg-[#B93829] text-white" : "bg-[#EFE6D8] text-[#5C4433]"
+                          }`}>
+                            {step.num}
+                          </span>
+                          <span className="text-xs sm:text-sm font-semibold truncate">{step.label}</span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0 ml-1">
+                          {step.id === "shortlist" && (
+                            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[#4A3222] text-[#FAF7F2]">
+                              {shortlistIds.length}
+                            </span>
+                          )}
+                          <Icon name={step.icon} className={`w-4 h-4 ${isActive ? "text-[#B93829]" : "text-[#9A826D]"}`} />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+            </div>
+          </header>
+
+          {/* Sign In Modal */}
+          {showSignInModal && (
+            <div className="fixed inset-0 z-50 bg-[#2C1E16]/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+              <div className="bg-[#FFFDF9] rounded-2xl border border-[#DFC7A7] max-w-md w-full p-6 space-y-5 shadow-2xl">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h2 className="text-lg font-serif font-bold text-[#2C1E16]">{t.loginBtn} — ApparelBiz</h2>
+                    <p className="text-xs text-[#6E5644] mt-0.5">{t.tagline}</p>
+                  </div>
+                  <button type="button" onClick={() => setShowSignInModal(false)} className="text-[#8C735B] hover:text-[#2C1E16] cursor-pointer">
+                    <Icon name="close" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={(e) => { e.preventDefault(); handleDemoQuickLogin(role); }} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-[#4A3222] mb-1">{t.emailLabel}</label>
+                    <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2 text-sm text-[#2C1E16]" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#4A3222] mb-1">{t.passwordLabel}</label>
+                    <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2 text-sm text-[#2C1E16]" />
+                  </div>
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-sm font-bold cursor-pointer">
+                    {t.loginBtn} &amp; Launch Matcher
+                  </button>
+                </form>
+
+                <div className="pt-3 border-t border-[#ECE3D5] space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C735B]">One-Click Demo Role Access</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => handleDemoQuickLogin("wholesaler")} className="p-2.5 rounded-xl border border-[#DFC7A7] bg-[#F7EFE4] hover:bg-[#EFE2D0] text-xs font-bold text-[#8C2B1F] text-left cursor-pointer">
+                      🇮🇩 {t.roleWholesaler}
+                    </button>
+                    <button type="button" onClick={() => handleDemoQuickLogin("manufacturer")} className="p-2.5 rounded-xl border border-[#D8CBB8] bg-[#F3EDE2] hover:bg-[#E7DEC9] text-xs font-bold text-[#4A3222] text-left cursor-pointer">
+                      🇨🇳 {t.roleManufacturer}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Calibration Overlay */}
+          {isApplyingProfile && (
+            <div className="fixed inset-0 z-50 bg-[#2C1E16]/75 flex items-center justify-center p-4">
+              <div className="bg-[#FFFDF9] rounded-2xl p-7 max-w-md w-full text-center space-y-3 shadow-2xl border border-[#C8963E]">
+                <div className="w-12 h-12 rounded-2xl bg-[#F7EFE4] text-[#B93829] flex items-center justify-center mx-auto border border-[#DFC7A7]">
+                  <Icon name="sparkles" className="w-6 h-6 animate-pulse" />
+                </div>
+                <h2 className="text-lg font-serif font-bold text-[#2C1E16]">{t.aiCalibratingTitle}</h2>
+                <p className="text-xs sm:text-sm text-[#6E5644]">{t.aiCalibratingSub}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Toast */}
+          {toast && (
+            <div role="status" aria-live="polite" className="fixed top-24 right-4 sm:right-6 z-50 max-w-sm w-full">
+              <div className={`flex items-start gap-2.5 p-3.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium ${
+                toast.tone === "error"
+                  ? "bg-[#FDF2F0] border-[#E5A9A2] text-[#8C2B1F]"
+                  : toast.tone === "info"
+                  ? "bg-[#2C1E16] border-[#593E2E] text-[#FAF7F2]"
+                  : "bg-[#2E6F5E] border-[#215346] text-white"
+              }`}>
+                <Icon name={toast.tone === "error" ? "alert" : "checkCircle"} className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="flex-1">{toast.message}</span>
+                <button type="button" onClick={() => setToast(null)} className="opacity-75 hover:opacity-100 cursor-pointer">
+                  <Icon name="close" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Main Content */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+            {activeFlow === "landing" && (
+              <section className="space-y-8 py-2 sm:py-5">
+                <div className="bg-gradient-to-br from-[#3B2316] via-[#5A261B] to-[#2C1E16] text-[#FAF7F2] rounded-3xl p-6 sm:p-10 lg:p-12 shadow-xl border border-[#C8963E]/40">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div className="lg:col-span-7 space-y-5">
+                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#C8963E]/20 border border-[#D9A74A]/40 text-[#F5D08A] text-xs font-bold">
+                        <Icon name="heart" className="w-3.5 h-3.5 text-[#D9A74A]" />
+                        {t.heroEyebrow}
+                      </div>
+
+                      <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-extrabold tracking-tight leading-tight text-[#FFFDF9]">
+                        {t.heroTitle}
+                      </h1>
+
+                      <p className="text-sm sm:text-base text-[#EAE0D2] leading-relaxed max-w-2xl">
+                        {t.heroDesc}
+                      </p>
+
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraftProfile(profile);
+                            setRegStep(1);
+                            setActiveFlow("onboarding");
+                          }}
+                          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B93829] hover:bg-[#9E2A1D] text-white font-extrabold text-sm shadow-lg border border-[#D9A74A]/50 transition cursor-pointer"
+                        >
+                          <Icon name="userPlus" className="w-4 h-4" />
+                          {t.registerBtn}
+                          <Icon name="arrowRight" className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowSignInModal(true)}
+                          className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#FAF7F2]/10 hover:bg-[#FAF7F2]/20 text-[#FAF7F2] border border-[#D9A74A]/35 font-semibold text-sm transition cursor-pointer"
+                        >
+                          <Icon name="login" className="w-4 h-4 text-[#F5D08A]" />
+                          {t.demoQuickBtn}
+                        </button>
+                      </div>
+
+                      <div className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleRoleSwitch("wholesaler");
+                            setRegStep(2);
+                            setActiveFlow("onboarding");
+                          }}
+                          className="p-4 rounded-2xl bg-[#FAF7F2]/10 hover:bg-[#FAF7F2]/15 border border-[#D9A74A]/30 text-left transition cursor-pointer group"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-[#F5D08A]">
+                              🇮🇩 Indonesia Buyer Track
+                            </span>
+                            <Icon name="chevronRight" className="w-4 h-4 text-[#F5D08A]" />
+                          </div>
+                          <div className="text-sm font-bold text-white mt-1">Register as {t.roleWholesaler}</div>
+                          <p className="text-xs text-[#D6C7B2] mt-0.5">Tanah Abang • Bandung • Solo • Surabaya</p>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleRoleSwitch("manufacturer");
+                            setRegStep(2);
+                            setActiveFlow("onboarding");
+                          }}
+                          className="p-4 rounded-2xl bg-[#FAF7F2]/10 hover:bg-[#FAF7F2]/15 border border-[#D9A74A]/30 text-left transition cursor-pointer group"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-[#F5D08A]">
+                              🇨🇳 China Supplier Track
+                            </span>
+                            <Icon name="chevronRight" className="w-4 h-4 text-[#F5D08A]" />
+                          </div>
+                          <div className="text-sm font-bold text-white mt-1">Register as {t.roleManufacturer}</div>
+                          <p className="text-xs text-[#D6C7B2] mt-0.5">Guangzhou • Keqiao • Shenzhen • Yiwu</p>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+                      <div className="col-span-2 relative rounded-2xl overflow-hidden border-2 border-[#C8963E]/50 shadow-lg h-48 sm:h-56">
+                        <img src={CULTURAL_MEDIA.heroMain} alt="Guangzhou and Jakarta textile atelier craftsmanship" className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/85 via-transparent to-transparent" />
+                        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[#FFFDF9]">Guangzhou Silk Looms ↔ Tanah Abang Showrooms</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#2E6F5E] text-white font-bold text-[10px]">Verified Corridor</span>
+                        </div>
+                      </div>
+
+                      <div className="relative rounded-2xl overflow-hidden border border-[#C8963E]/40 h-36">
+                        <img src={CULTURAL_MEDIA.heroBatik} alt="Indonesian Batik & tropical modest fabric patterns" className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/85 via-transparent to-transparent" />
+                        <div className="absolute bottom-2 left-2.5 right-2.5">
+                          <span className="text-[10px] uppercase tracking-wider font-bold text-[#F5D08A] block">🇮🇩 Nusantara Heritage</span>
+                          <span className="text-xs font-semibold text-white">Batik &amp; Modest Cuts</span>
+                        </div>
+                      </div>
+
+                      <div className="relative rounded-2xl overflow-hidden border border-[#C8963E]/40 h-36">
+                        <img src={CULTURAL_MEDIA.heroSilkLoom} alt="Chinese woven silk and breathable cotton rolls" className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/85 via-transparent to-transparent" />
+                        <div className="absolute bottom-2 left-2.5 right-2.5">
+                          <span className="text-[10px] uppercase tracking-wider font-bold text-[#F5D08A] block">🇨🇳 Silk Road Craft</span>
+                          <span className="text-xs font-semibold text-white">Keqiao &amp; Guangzhou Mills</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 space-y-2">
+                    <div className="w-10 h-10 rounded-xl bg-[#F7EFE4] text-[#B93829] flex items-center justify-center border border-[#DFC7A7]">
+                      <Icon name="sparkles" className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-serif font-bold text-base text-[#2C1E16]">{t.heroStat1Title}</h2>
+                    <p className="text-xs sm:text-sm text-[#6E5644]">{t.heroStat1Desc}</p>
+                  </div>
+
+                  <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 space-y-2">
+                    <div className="w-10 h-10 rounded-xl bg-[#E9F3F0] text-[#2E6F5E] flex items-center justify-center border border-[#B8D8CF]">
+                      <Icon name="shield" className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-serif font-bold text-base text-[#2C1E16]">{t.heroStat2Title}</h2>
+                    <p className="text-xs sm:text-sm text-[#6E5644]">{t.heroStat2Desc}</p>
+                  </div>
+
+                  <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 space-y-2">
+                    <div className="w-10 h-10 rounded-xl bg-[#FBF3E4] text-[#9A6B21] flex items-center justify-center border border-[#E6CFA3]">
+                      <Icon name="packageIcon" className="w-5 h-5" />
+                    </div>
+                    <h2 className="font-serif font-bold text-base text-[#2C1E16]">{t.heroStat3Title}</h2>
+                    <p className="text-xs sm:text-sm text-[#6E5644]">{t.heroStat3Desc}</p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeFlow !== "landing" && (
+              <div className="mb-6 bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-[#8C735B] uppercase tracking-wider">Active Trade Profile:</span>
+                  <span className="font-bold text-[#2C1E16] bg-[#F3EDE2] px-2.5 py-1 rounded-lg border border-[#E6DDD0]">{profile.companyName}</span>
+                  <span className="inline-flex items-center gap-1 text-[#4A3222] bg-[#FAF7F2] border border-[#E6DDD0] px-2.5 py-1 rounded-lg">
+                    <Icon name="pin" className="w-3.5 h-3.5 text-[#B93829]" />
+                    {profile.cityHub}
+                  </span>
+                  <span className="text-[#4A3222] bg-[#FAF7F2] border border-[#E6DDD0] px-2.5 py-1 rounded-lg">
+                    Max MOQ: <strong>{profile.maxMoq} pcs</strong> • Cap: <strong>{formatDualPrice(profile.maxUnitPriceUsd, profile.showIdrConversion)}</strong>
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => { setDraftProfile(profile); setRegStep(3); setActiveFlow("onboarding"); }}
+                  className="text-xs font-semibold text-[#8C2B1F] hover:text-[#B93829] bg-[#F7EFE4] hover:bg-[#EFE2D0] px-3 py-1.5 rounded-lg border border-[#DFC7A7] cursor-pointer"
+                >
+                  Edit Profile
+                </button>
+              </div>
+            )}
+
+            {activeFlow === "onboarding" && (
+              <section className="space-y-6">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#B93829]">Flow 1 of 4 • Account Registration &amp; Business Verification</span>
+                  <h1 className="text-2xl font-serif font-bold text-[#2C1E16] mt-0.5">{t.regHeader}</h1>
+                  <p className="text-sm text-[#6E5644] mt-1">{t.regSub}</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  {[
+                    { s: 1, label: t.regStep1 },
+                    { s: 2, label: t.regStep2 },
+                    { s: 3, label: t.regStep3 },
+                  ].map((item) => (
+                    <button
+                      key={item.s}
+                      type="button"
+                      onClick={() => setRegStep(item.s)}
+                      className={`p-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition cursor-pointer ${
+                        regStep === item.s
+                          ? "bg-[#4A3222] text-[#FAF7F2] border-[#4A3222]"
+                          : regStep > item.s
+                          ? "bg-[#F7EFE4] text-[#8C2B1F] border-[#DFC7A7]"
+                          : "bg-[#FFFDF9] text-[#8C735B] border-[#E6DDD0]"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleSaveOnboarding} noValidate className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 sm:p-6 space-y-6">
+                    {regStep === 1 && (
+                      <div className="space-y-5">
+                        <div>
+                          <h2 className="text-base font-serif font-bold text-[#2C1E16] mb-1">{t.regStep1}</h2>
+                          <p className="text-xs text-[#6E5644]">Choose your side of the Sino-Indo apparel supply chain.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <button
+                            type="button"
+                            onClick={() => handleRoleSwitch("wholesaler")}
+                            className={`p-5 rounded-2xl border-2 text-left transition cursor-pointer ${
+                              role === "wholesaler" ? "border-[#B93829] bg-[#F7EFE4]/80" : "border-[#E6DDD0] hover:border-[#C8963E] bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-base text-[#2C1E16] flex items-center gap-2">
+                                <Icon name="bag" className="w-5 h-5 text-[#B93829]" />
+                                🇮🇩 {t.roleWholesaler}
+                              </span>
+                              {role === "wholesaler" && <Icon name="checkCircle" className="w-5 h-5 text-[#B93829]" />}
+                            </div>
+                            <p className="text-xs text-[#6E5644] mt-2 leading-relaxed">
+                              Source modest wear, Lebaran capsules, breathable casuals &amp; streetwear from audited Chinese factories.
+                            </p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRoleSwitch("manufacturer")}
+                            className={`p-5 rounded-2xl border-2 text-left transition cursor-pointer ${
+                              role === "manufacturer" ? "border-[#4A3222] bg-[#F3EDE2]" : "border-[#E6DDD0] hover:border-[#C8963E] bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-base text-[#2C1E16] flex items-center gap-2">
+                                <Icon name="building" className="w-5 h-5 text-[#4A3222]" />
+                                🇨🇳 {t.roleManufacturer}
+                              </span>
+                              {role === "manufacturer" && <Icon name="checkCircle" className="w-5 h-5 text-[#4A3222]" />}
+                            </div>
+                            <p className="text-xs text-[#6E5644] mt-2 leading-relaxed">
+                              Connect with verified Indonesian wholesale buyers in Tanah Abang, Bandung &amp; Surabaya.
+                            </p>
+                          </button>
+                        </div>
+
+                        <div className="pt-3 border-t border-[#ECE3D5] flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setRegStep(2)}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-sm font-semibold cursor-pointer"
+                          >
+                            {t.nextStepBtn}: {t.regStep2}
+                            <Icon name="arrowRight" className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {regStep === 2 && (
+                      <div className="space-y-4">
+                        <div>
+                          <h2 className="text-base font-serif font-bold text-[#2C1E16] mb-1">{t.regStep2}</h2>
+                          <p className="text-xs text-[#6E5644]">Enter your account login details and business license ID.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">{t.fullNameLabel}</label>
+                            <input type="text" value={draftProfile.fullName} onChange={(e) => setDraftProfile((p) => ({ ...p, fullName: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                            {onboardingErrors.fullName && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.fullName}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">{t.emailLabel}</label>
+                            <input type="email" value={draftProfile.email} onChange={(e) => setDraftProfile((p) => ({ ...p, email: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                            {onboardingErrors.email && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.email}</p>}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">{t.passwordLabel}</label>
+                            <input type="password" value={draftProfile.password} onChange={(e) => setDraftProfile((p) => ({ ...p, password: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                            {onboardingErrors.password && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.password}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">
+                              {role === "wholesaler" ? t.regIdLabelId : t.regIdLabelZh}
+                            </label>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={draftProfile.businessRegId}
+                                onChange={(e) => {
+                                  setIsRegIdVerified(false);
+                                  setDraftProfile((p) => ({ ...p, businessRegId: e.target.value }));
+                                }}
+                                className="flex-1 rounded-xl border border-[#D8CBB8] bg-white px-3 py-2.5 text-sm font-mono"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (draftProfile.businessRegId.trim().length >= 6) {
+                                    setIsRegIdVerified(true);
+                                    showToast("Business registration ID verified!", "success");
+                                  } else {
+                                    showToast("Enter at least 6 characters to verify ID.", "error");
+                                  }
+                                }}
+                                className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer shrink-0 ${
+                                  isRegIdVerified ? "bg-[#E9F3F0] border-[#2E6F5E] text-[#2E6F5E]" : "bg-[#4A3222] text-white border-[#4A3222]"
+                                }`}
+                              >
+                                {isRegIdVerified ? `✓ ${t.verifiedBadge}` : t.verifyRegIdBtn}
+                              </button>
+                            </div>
+                            {onboardingErrors.businessRegId && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.businessRegId}</p>}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">{t.companyLabel}</label>
+                            <input type="text" value={draftProfile.companyName} onChange={(e) => setDraftProfile((p) => ({ ...p, companyName: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                            {onboardingErrors.companyName && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.companyName}</p>}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">{t.cityLabel}</label>
+                            <input type="text" value={draftProfile.cityHub} onChange={(e) => setDraftProfile((p) => ({ ...p, cityHub: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                            {onboardingErrors.cityHub && <p className="text-xs text-[#B93829] mt-1">{onboardingErrors.cityHub}</p>}
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-[#ECE3D5] flex items-center justify-between">
+                          <button type="button" onClick={() => setRegStep(1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D8CBB8] text-xs font-semibold text-[#4A3222] hover:bg-[#F3EDE2] cursor-pointer">
+                            <Icon name="arrowLeft" className="w-3.5 h-3.5" />
+                            {t.backBtn}
+                          </button>
+                          <button type="button" onClick={handleAdvanceRegStep2} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-sm font-semibold cursor-pointer">
+                            {t.nextStepBtn}: {t.regStep3}
+                            <Icon name="arrowRight" className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {regStep === 3 && (
+                      <div className="space-y-5">
+                        <div>
+                          <h2 className="text-base font-serif font-bold text-[#2C1E16] mb-1">{t.regStep3}</h2>
+                          <p className="text-xs text-[#6E5644]">Set your apparel categories, MOQ cap, price budget, and cultural/climate priorities.</p>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-2">Target Apparel Categories *</label>
+                          <div className="flex flex-wrap gap-2">
+                            {CATEGORIES.map((cat) => {
+                              const active = draftProfile.selectedCategories.includes(cat);
+                              return (
+                                <button
+                                  key={cat}
+                                  type="button"
+                                  onClick={() =>
+                                    setDraftProfile((p) => ({
+                                      ...p,
+                                      selectedCategories: p.selectedCategories.includes(cat)
+                                        ? p.selectedCategories.filter((c) => c !== cat)
+                                        : [...p.selectedCategories, cat],
+                                    }))
+                                  }
+                                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                                    active ? "bg-[#B93829] text-white border-[#B93829]" : "bg-[#FAF7F2] text-[#4A3222] border-[#D8CBB8]"
+                                  }`}
+                                >
+                                  {active && <Icon name="check" className="w-3.5 h-3.5" />}
+                                  {cat}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {onboardingErrors.categories && <p className="text-xs text-[#B93829] mt-1.5">{onboardingErrors.categories}</p>}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">Preferred MOQ Ceiling (Units) *</label>
+                            <input type="number" min={20} max={10000} value={draftProfile.maxMoq} onChange={(e) => setDraftProfile((p) => ({ ...p, maxMoq: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-1.5">Target Unit Price Cap (USD / pc) *</label>
+                            <input type="number" step="0.1" min={1} max={100} value={draftProfile.maxUnitPriceUsd} onChange={(e) => setDraftProfile((p) => ({ ...p, maxUnitPriceUsd: e.target.value }))} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3.5 py-2.5 text-sm" />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wide text-[#4A3222] mb-2">Cultural &amp; Seasonal Alignment Priority</label>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {SEASONAL_PRIORITIES.map((prio) => {
+                              const selected = draftProfile.seasonalPriority === prio;
+                              return (
+                                <button
+                                  key={prio}
+                                  type="button"
+                                  onClick={() => setDraftProfile((p) => ({ ...p, seasonalPriority: prio }))}
+                                  className={`px-3.5 py-2.5 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
+                                    selected ? "border-[#B93829] bg-[#F7EFE4] text-[#8C2B1F]" : "border-[#E6DDD0] bg-white text-[#4A3222]"
+                                  }`}
+                                >
+                                  {prio}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE3D5]">
+                          <button type="button" onClick={() => setRegStep(2)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D8CBB8] text-xs font-semibold text-[#4A3222] hover:bg-[#F3EDE2] cursor-pointer">
+                            <Icon name="arrowLeft" className="w-3.5 h-3.5" />
+                            {t.backBtn}
+                          </button>
+                          <button type="submit" disabled={isApplyingProfile} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-sm font-bold cursor-pointer">
+                            <Icon name="sparkles" className="w-4 h-4" />
+                            {t.completeRegBtn}
+                            <Icon name="arrowRight" className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <aside className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] overflow-hidden h-fit">
+                    <div className="relative h-36 overflow-hidden border-b border-[#E6DDD0]">
+                      <img src={CULTURAL_MEDIA.onboardingStory} alt="Sino-Indo Textile Craftsmanship" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/85 via-[#2C1E16]/30 to-transparent" />
+                      <div className="absolute bottom-2.5 left-4 right-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5D08A] block">Maritime Silk Road Heritage</span>
+                        <p className="text-xs font-serif font-bold text-white">From Guangzhou Looms to Tanah Abang &amp; Solo Ateliers</p>
+                      </div>
+                    </div>
+                    <div className="p-5 space-y-3">
+                      <h2 className="text-sm font-serif font-bold text-[#2C1E16]">Live Match Preview</h2>
+                      {scoredCandidates.slice(0, 3).map((cand) => (
+                        <div key={cand.id} className="p-3 rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-bold text-[#2C1E16] truncate">{cand.name}</p>
+                            <span className="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-[#E9F3F0] text-[#2E6F5E] shrink-0">{cand.matchScore}%</span>
+                          </div>
+                          <p className="text-[11px] text-[#6E5644]">{cand.city} • MOQ {cand.moq} pcs</p>
+                        </div>
+                      ))}
+                    </div>
+                  </aside>
+                </form>
+              </section>
+            )}
+
+            {activeFlow === "discovery" && (
+              <section className="space-y-6">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#B93829]">Flow 2 of 4 • AI Recommender Discovery &amp; Transparent Scoring</span>
+                    <h1 className="text-2xl font-serif font-bold text-[#2C1E16] mt-0.5">
+                      {role === "wholesaler" ? t.discoveryTitleBuyer : t.discoveryTitleMfr}
+                    </h1>
+                    <p className="text-sm text-[#6E5644] mt-1">{t.discoverySub}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowFiltersDrawer((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D8CBB8] bg-[#FFFDF9] text-xs font-semibold text-[#4A3222] cursor-pointer"
+                    >
+                      <Icon name="filter" className="w-3.5 h-3.5 text-[#B93829]" />
+                      {showFiltersDrawer ? "Hide Filters" : "Show Filters"}
+                    </button>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="rounded-xl border border-[#D8CBB8] bg-[#FFFDF9] px-3 py-2 text-xs font-semibold text-[#2C1E16] cursor-pointer"
+                    >
+                      <option value="match_desc">Sort: Highest AI Match %</option>
+                      <option value="moq_asc">Sort: Lowest MOQ First</option>
+                      <option value="price_asc">Sort: Lowest Unit Price</option>
+                      <option value="lead_asc">Sort: Fastest Lead Time</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-4 space-y-3">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFilterCategory("ALL")}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                          filterCategory === "ALL" ? "bg-[#4A3222] text-[#FAF7F2]" : "bg-[#F3EDE2] text-[#5C4433]"
+                        }`}
+                      >
+                        All Categories ({scoredCandidates.length})
+                      </button>
+                      {CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setFilterCategory(cat)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                            filterCategory === cat ? "bg-[#B93829] text-white" : "bg-[#F3EDE2] text-[#5C4433]"
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search fabric, city, abaya, terry..."
+                      className="w-full md:w-64 rounded-xl border border-[#D8CBB8] bg-white px-3 py-1.5 text-xs"
+                    />
+                  </div>
+
+                  {showFiltersDrawer && (
+                    <div className="pt-3 border-t border-[#ECE3D5] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                      <div>
+                        <div className="flex justify-between font-semibold text-[#4A3222] mb-1">
+                          <span>Max MOQ</span>
+                          <span className="text-[#B93829]">{filterMaxMoq} pcs</span>
+                        </div>
+                        <input type="range" min={100} max={500} step={20} value={filterMaxMoq} onChange={(e) => setFilterMaxMoq(Number(e.target.value))} className="w-full accent-[#B93829] cursor-pointer" />
+                      </div>
+                      <div>
+                        <div className="flex justify-between font-semibold text-[#4A3222] mb-1">
+                          <span>Max Lead Time</span>
+                          <span className="text-[#B93829]">{filterMaxLeadDays} days</span>
+                        </div>
+                        <input type="range" min={12} max={30} step={2} value={filterMaxLeadDays} onChange={(e) => setFilterMaxLeadDays(Number(e.target.value))} className="w-full accent-[#B93829] cursor-pointer" />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-[#4A3222] mb-1">Unit Price Tier (USD)</label>
+                        <select value={filterPriceTier} onChange={(e) => setFilterPriceTier(e.target.value)} className="w-full rounded-lg border border-[#D8CBB8] bg-white px-2.5 py-1.5 text-xs">
+                          <option value="ALL">All Price Tiers</option>
+                          <option value="UNDER_5">Under $5.00 / pc</option>
+                          <option value="5_TO_7">$5.00 – $7.00 / pc</option>
+                          <option value="OVER_7">Over $7.00 / pc</option>
+                        </select>
+                      </div>
+                      <div className="flex items-end">
+                        <label className="inline-flex items-center gap-2 font-semibold text-[#4A3222] cursor-pointer">
+                          <input type="checkbox" checked={filterVerifiedOnly} onChange={(e) => setFilterVerifiedOnly(e.target.checked)} className="rounded border-[#D8CBB8] text-[#B93829]" />
+                          Verified Partners Only
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  {filteredRecommendations.map((partner, idx) => {
+                    const isSaved = shortlistIds.includes(partner.id);
+                    const isCompared = compareIds.includes(partner.id);
+                    return (
+                      <article key={partner.id} className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] hover:border-[#C8963E] transition overflow-hidden">
+                        <div className="flex flex-col lg:flex-row">
+                          <div className="lg:w-56 shrink-0 relative h-44 lg:h-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[#E6DDD0]">
+                            <img src={partner.imageUrl} alt={partner.culturalCaption} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/85 via-transparent to-transparent" />
+                            <span className="absolute top-2.5 left-2.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#2C1E16]/80 text-[#F5D08A]">
+                              {partner.originTag}
+                            </span>
+                            <p className="absolute bottom-2.5 left-2.5 right-2.5 text-[11px] text-[#FAF7F2] font-medium">
+                              {partner.culturalCaption}
+                            </p>
+                          </div>
+
+                          <div className="p-5 flex-1 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                            <div className="space-y-2.5 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold text-[#9A826D]">#{idx + 1}</span>
+                                <h2 className="text-lg font-serif font-bold text-[#2C1E16]">{partner.name}</h2>
+                                <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                                  partner.verified
+                                    ? "bg-[#E9F3F0] text-[#2E6F5E] border-[#B8D8CF]"
+                                    : "bg-[#FBF3E4] text-[#9A6B21] border-[#E6CFA3]"
+                                }`}>
+                                  <Icon name="shield" className="w-3.5 h-3.5" />
+                                  {partner.verificationTier}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6E5644]">
+                                <span className="inline-flex items-center gap-1 font-medium text-[#2C1E16]">
+                                  <Icon name="pin" className="w-3.5 h-3.5 text-[#B93829]" />
+                                  {partner.city}
+                                </span>
+                                <span className="text-[#8C2B1F] font-medium">{partner.founderName}</span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 text-xs text-[#4A3222]">
+                                <Icon name="layers" className="w-3.5 h-3.5 text-[#C8963E] shrink-0" />
+                                <span>{partner.fabricSpecs}</span>
+                              </div>
+
+                              <p className="text-xs text-[#6E5644]">
+                                <strong className="text-[#2C1E16]">Cultural &amp; Climate Fit:</strong> {partner.culturalFit} • {partner.climateFit}
+                              </p>
+
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {partner.matchReasons.map((r, rIdx) => (
+                                  <span key={rIdx} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3EDE2] text-[#2C1E16] text-xs font-medium border border-[#E6DDD0]">
+                                    <Icon name="check" className="w-3 h-3 text-[#2E6F5E]" />
+                                    <span>{r.label}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="lg:w-72 shrink-0 flex flex-col justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#ECE3D5] lg:pl-5">
+                              <div className="flex items-center justify-between lg:justify-start lg:gap-3">
+                                <div className="px-3 py-2 rounded-xl bg-[#B93829] text-white text-center border border-[#D9A74A]/40">
+                                  <div className="text-lg font-extrabold leading-none">{partner.matchScore}%</div>
+                                  <div className="text-[10px] uppercase tracking-wider font-semibold text-[#F5D08A] mt-0.5">AI Match</div>
+                                </div>
+                                <div className="text-xs space-y-0.5 text-right lg:text-left">
+                                  <div className="font-bold text-[#2C1E16]">MOQ: {partner.moq} pcs</div>
+                                  <div className="font-semibold text-[#2E6F5E]">{formatDualPrice(partner.unitPriceUsd, profile.showIdrConversion)} / pc</div>
+                                  <div className="text-[#6E5644]">Lead time: {partner.leadTimeDays} days</div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openPartnerDetail(partner.id, "sample")}
+                                  className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4A3222] hover:bg-[#2C1E16] text-[#FAF7F2] text-xs font-semibold cursor-pointer"
+                                >
+                                  {t.inspectBtn}
+                                  <Icon name="chevronRight" className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleShortlist(partner.id)}
+                                  className={`inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                                    isSaved ? "bg-[#F7EFE4] border-[#C8963E] text-[#8C2B1F]" : "bg-white border-[#D8CBB8] text-[#4A3222]"
+                                  }`}
+                                >
+                                  <Icon name="bookmark" className="w-3.5 h-3.5" />
+                                  {isSaved ? t.savedBtn : t.shortlistBtn}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCompare(partner.id)}
+                                  className={`inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                                    isCompared ? "bg-[#FBF3E4] border-[#C8963E] text-[#7A5116]" : "bg-white border-[#D8CBB8] text-[#4A3222]"
+                                  }`}
+                                >
+                                  <Icon name="scale" className="w-3.5 h-3.5" />
+                                  {isCompared ? t.comparingBtn : t.compareBtn}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {activeFlow === "detail" && selectedPartner && (
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFlow("discovery")}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A3222] bg-[#FFFDF9] border border-[#D8CBB8] px-3 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Icon name="arrowLeft" className="w-3.5 h-3.5" />
+                    Back to AI Recommendations
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFlow("shortlist")}
+                    className="text-xs font-semibold px-3 py-2 rounded-xl bg-[#F7EFE4] text-[#8C2B1F] border border-[#DFC7A7] cursor-pointer"
+                  >
+                    Open Shortlist &amp; Tracker ({shortlistIds.length})
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] overflow-hidden">
+                    <div className="relative h-48 overflow-hidden border-b border-[#E6DDD0]">
+                      <img src={selectedPartner.imageUrl} alt={selectedPartner.culturalCaption} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#2C1E16]/90 via-transparent to-transparent" />
+                      <div className="absolute bottom-3 left-5 right-5 text-white">
+                        <span className="text-[11px] font-bold uppercase text-[#F5D08A] block">{selectedPartner.originTag}</span>
+                        <span className="text-xs">{selectedPartner.founderName}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-6 space-y-5">
+                      <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#ECE3D5]">
+                        <div>
+                          <h1 className="text-2xl font-serif font-bold text-[#2C1E16]">{selectedPartner.name}</h1>
+                          <p className="text-xs text-[#6E5644] mt-1">{selectedPartner.city} • {selectedPartner.completedOrders} completed orders</p>
+                        </div>
+                        <div className="px-4 py-2 rounded-2xl bg-[#F7EFE4] border border-[#DFC7A7] text-center">
+                          <div className="text-xl font-extrabold text-[#B93829]">{selectedPartner.matchScore}%</div>
+                          <div className="text-[10px] font-bold uppercase text-[#8C2B1F]">AI Match</div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E6DDD0]">
+                          <span className="text-[#8C735B] block">MOQ</span>
+                          <strong className="text-sm text-[#2C1E16]">{selectedPartner.moq} units</strong>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E6DDD0]">
+                          <span className="text-[#8C735B] block">Unit Price</span>
+                          <strong className="text-sm text-[#2E6F5E]">{formatDualPrice(selectedPartner.unitPriceUsd, profile.showIdrConversion)}</strong>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E6DDD0]">
+                          <span className="text-[#8C735B] block">Lead Time</span>
+                          <strong className="text-sm text-[#2C1E16]">{selectedPartner.leadTimeDays} days</strong>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5 text-sm">
+                        <p><strong>Fabric Specs:</strong> {selectedPartner.fabricSpecs}</p>
+                        <p><strong>Cultural &amp; Climate Fit:</strong> {selectedPartner.culturalFit} — {selectedPartner.climateFit}</p>
+                        <p className="text-xs text-[#6E5644]"><strong>Logistics &amp; Compliance:</strong> {selectedPartner.shippingNote}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <aside className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 space-y-4 h-fit">
+                    <div className="grid grid-cols-2 rounded-xl bg-[#F3EDE2] p-1 border border-[#E6DDD0]">
+                      <button
+                        type="button"
+                        onClick={() => { setActionModalTab("sample"); setActionQuantity("6"); setActionError(""); setLastSubmittedReceipt(null); }}
+                        className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${actionModalTab === "sample" ? "bg-white text-[#B93829]" : "text-[#6E5644]"}`}
+                      >
+                        {t.requestSampleTab}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActionModalTab("rfq"); setActionQuantity(String(selectedPartner.moq)); setActionError(""); setLastSubmittedReceipt(null); }}
+                        className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${actionModalTab === "rfq" ? "bg-white text-[#4A3222]" : "text-[#6E5644]"}`}
+                      >
+                        {t.sendRfqTab}
+                      </button>
+                    </div>
+
+                    {lastSubmittedReceipt ? (
+                      <div className="p-4 rounded-xl bg-[#E9F3F0] border border-[#B8D8CF] space-y-2.5">
+                        <div className="font-bold text-sm text-[#1F4E42]">{lastSubmittedReceipt.type} Submitted!</div>
+                        <p className="text-xs text-[#265C4E]">Ref <strong>{lastSubmittedReceipt.id}</strong> ({lastSubmittedReceipt.quantity} units) added to tracker.</p>
+                        <button type="button" onClick={() => setActiveFlow("shortlist")} className="w-full py-2 px-3 rounded-xl bg-[#2E6F5E] text-white text-xs font-semibold cursor-pointer">
+                          View in Inquiry Tracker
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleSubmitAction} noValidate className="space-y-3">
+                        <div>
+                          <label className="block text-xs font-bold text-[#4A3222] mb-1">
+                            {actionModalTab === "sample" ? "Sample Pieces / Swatches (Min 1)" : `Bulk Quantity (Min MOQ: ${selectedPartner.moq})`}
+                          </label>
+                          <input type="number" min={1} value={actionQuantity} onChange={(e) => setActionQuantity(e.target.value)} className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3 py-2 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-[#4A3222] mb-1">Fabric, Sizing &amp; Delivery Notes *</label>
+                          <textarea rows={3} value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="Specify colorways, modest cut/sizing, or Jakarta/Surabaya hub..." className="w-full rounded-xl border border-[#D8CBB8] bg-white px-3 py-2 text-xs" />
+                        </div>
+                        {actionError && <p className="text-xs text-[#B93829]">{actionError}</p>}
+                        <button type="submit" disabled={isSubmittingAction} className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#B93829] hover:bg-[#9E2A1D] text-white text-xs sm:text-sm font-bold cursor-pointer">
+                          <Icon name="send" className="w-4 h-4" />
+                          {actionModalTab === "sample" ? t.submitSampleBtn : t.submitRfqBtn}
+                        </button>
+                      </form>
+                    )}
+                  </aside>
+                </div>
+              </section>
+            )}
+
+            {activeFlow === "shortlist" && (
+              <section className="space-y-8">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#B93829]">Flow 4 of 4 • Shortlist, Side-by-Side Comparison &amp; Inquiry Tracker</span>
+                  <h1 className="text-2xl font-serif font-bold text-[#2C1E16] mt-0.5">{t.shortlistHeader}</h1>
+                </div>
+
+                <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 sm:p-6 space-y-4">
+                  <h2 className="text-base font-serif font-bold text-[#2C1E16]">{t.compareMatrixTitle} ({comparedPartners.length}/3)</h2>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#E6DDD0] bg-[#F3EDE2]/70">
+                          <th className="py-3 px-3 font-bold text-[#5C4433]">Attribute</th>
+                          {comparedPartners.map((p) => (
+                            <th key={p.id} className="py-3 px-4 font-bold text-[#2C1E16]">{p.name}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECE3D5]">
+                        <tr>
+                          <td className="py-3 px-3 font-semibold text-[#5C4433]">AI Match</td>
+                          {comparedPartners.map((p) => (
+                            <td key={p.id} className="py-3 px-4 font-extrabold text-[#2E6F5E]">{p.matchScore}%</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-3 px-3 font-semibold text-[#5C4433]">MOQ</td>
+                          {comparedPartners.map((p) => (
+                            <td key={p.id} className="py-3 px-4 font-bold">{p.moq} units</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-3 px-3 font-semibold text-[#5C4433]">Unit Price</td>
+                          {comparedPartners.map((p) => (
+                            <td key={p.id} className="py-3 px-4 font-bold text-[#2E6F5E]">{formatDualPrice(p.unitPriceUsd, profile.showIdrConversion)}</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-3 px-3 font-semibold text-[#5C4433]">Lead Time</td>
+                          {comparedPartners.map((p) => (
+                            <td key={p.id} className="py-3 px-4">{p.leadTimeDays} days</td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="bg-[#FFFDF9] rounded-2xl border border-[#E6DDD0] p-5 sm:p-6 space-y-4">
+                  <h2 className="text-base font-serif font-bold text-[#2C1E16]">{t.trackerTitle} ({inquiries.length})</h2>
+                  <div className="space-y-3">
+                    {inquiries.map((inq) => (
+                      <div key={inq.id} className="p-4 rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#EFE6D8]">{inq.id}</span>
+                            <span className="text-xs font-bold text-[#B93829]">{inq.type}</span>
+                            <span className="text-sm font-bold text-[#2C1E16]">• {inq.partnerName}</span>
+                          </div>
+                          <p className="text-xs text-[#4A3222] mt-1">Qty: <strong>{inq.quantity} units</strong> • {inq.notes}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-[#E9F3F0] text-[#2E6F5E] border border-[#B8D8CF]">{inq.status}</span>
+                          {inq.status !== "Order Confirmed" && (
+                            <button type="button" onClick={() => advanceInquiryStatus(inq.id)} className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white hover:bg-[#F3EDE2] border border-[#D8CBB8] cursor-pointer">
+                              {t.advanceStatusBtn}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+          </main>
+
+          <footer className="bg-[#FFFDF9] border-t border-[#E6DDD0] text-xs text-[#6E5644]">
+            <CulturalMotifBanner />
+            <div className="max-w-7xl mx-auto py-4 px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <span><strong className="font-serif text-[#2C1E16]">ApparelBiz</strong> — Sino-Indo Apparel Matcher Interactive Prototype</span>
+              <span>Bridging China Apparel Hubs &amp; Indonesian Wholesalers</span>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
