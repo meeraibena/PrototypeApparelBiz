@@ -157,6 +157,12 @@
     .trust-tier-gold { background: var(--accent-gold-bg); color: #8a5c12; border: 1px solid #e6c687; }
     .trust-tier-standard { background: var(--accent-indigo-bg); color: var(--accent-indigo); border: 1px solid #c6d7eb; }
     .halal-badge { display: inline-flex; align-items: center; gap: 4px; background: #e6f6ee; color: #12613b; border: 1px solid #9ad3b6; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); }
+
+    .partner-card.non-halal-flagged { border: 2px solid #c92a2a; background: #fff6f6; }
+    .product-chip.non-halal-chip { background: #fdecec; border-color: #e03131; color: #9e2a2b; font-weight: 700; }
+    .non-halal-banner { background: #fdecec; border: 1.5px solid #e03131; color: #9e2a2b; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+    .halal-ok-banner { background: #e6f6ee; border: 1px solid #9ad3b6; color: #12613b; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+    .inquiry-row.non-halal-row { border: 1.5px solid #e03131; background: #fff5f5; }
     .haram-alert-badge { display: inline-flex; align-items: center; gap: 4px; background: #fdecec; color: #9e2a2b; border: 1px solid #f2b8b8; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); }
     .rating-row { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-primary); background: var(--bg-page); border: 1px solid var(--border-light); padding: 3px 9px; border-radius: var(--radius-pill); }
     .rating-stars { color: #d4891c; letter-spacing: 0.5px; font-weight: 700; }
@@ -506,7 +512,7 @@
           <div class="spec-grid-2">
             <div class="form-group">
               <label class="form-label" id="postTitleLabel" for="postTitleInput">Product / Spec Title *</label>
-              <input type="text" class="form-input" id="postTitleInput" required />
+              <input type="text" class="form-input" id="postTitleInput" oninput="previewListingHalalStatus()" required />
             </div>
             <div class="form-group">
               <label class="form-label" id="postCatLabel" for="postCategorySelect">Category *</label>
@@ -527,7 +533,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" id="postFabricLabel" for="postFabricInput">Fabric &amp; GSM Spec *</label>
-              <input type="text" class="form-input" id="postFabricInput" required />
+              <input type="text" class="form-input" id="postFabricInput" oninput="previewListingHalalStatus()" required />
             </div>
             <div class="form-group">
               <label class="form-label" id="postSizesLabel" for="postSizesInput">Sizes &amp; Colors *</label>
@@ -540,9 +546,13 @@
           </div>
           <div class="form-group">
             <label class="form-label" id="postNotesLabel" for="postNotesInput">Climate &amp; Sourcing Notes *</label>
-            <input type="text" class="form-input" id="postNotesInput" required />
+            <input type="text" class="form-input" id="postNotesInput" oninput="previewListingHalalStatus()" required />
           </div>
-          <button type="submit" class="btn-primary-crimson" id="publishListingBtn">Publish Listing</button>
+          <div id="postHalalPreview" class="halal-ok-banner" style="display:none;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="submit" class="btn-primary-crimson" id="publishListingBtn">Publish Listing</button>
+            <button type="button" class="btn-outline-sm" onclick="fillNonHalalExample()">Load Non-Halal Example</button>
+          </div>
         </form>
       </div>
 
@@ -587,7 +597,7 @@
           <div class="form-group" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;">
             <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="fwExcludeHaram" checked onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
-              Exclude Haram Materials &amp; Alcohol Dyes
+              Exclude Haram Materials &amp; Alcohol Dyes (uncheck to view flagged example)
             </label>
             <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="fwHalalOnly" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
@@ -1407,6 +1417,18 @@
             colors: 'Washed Charcoal, Off-White, Forest Pine',
             climateNote: 'Quick-dry inner yarn pulls perspiration away from skin.',
             image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80'
+          },
+          {
+            id: 'kq-trim-nh01',
+            name: 'Heritage Crimson Trim Jacket (DEMO NON-HALAL)',
+            sku: 'KQ-NH-901',
+            priceUsd: 7.90,
+            moq: 200,
+            fabric: '240 GSM Twill with pigskin collar patch & alcohol-dye crimson finish',
+            sizes: 'M, L, XL',
+            colors: 'Deep Crimson, Black',
+            climateNote: 'Demo example showing automatic Non-Halal detection when a supplier lists restricted materials/dyes.',
+            image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=80'
           }
         ]
       },
@@ -1874,6 +1896,42 @@
       `).join('');
     }
 
+
+    function scanProductForHaram(prod) {
+      const fw = window.ApparelBizFramework;
+      if (!fw || typeof fw.scanTextForHaram !== 'function') return { clean: true, hits: [] };
+      const text = [prod.name || '', prod.fabric || '', prod.climateNote || ''].join(' ');
+      return fw.scanTextForHaram(text);
+    }
+
+    function previewListingHalalStatus() {
+      const box = document.getElementById('postHalalPreview');
+      if (!box) return;
+      const title = document.getElementById('postTitleInput')?.value || '';
+      const fabric = document.getElementById('postFabricInput')?.value || '';
+      const notes = document.getElementById('postNotesInput')?.value || '';
+      if (!title.trim() && !fabric.trim() && !notes.trim()) {
+        box.style.display = 'none';
+        return;
+      }
+      const res = scanProductForHaram({ name: title, fabric, climateNote: notes });
+      box.style.display = 'block';
+      if (!res.clean) {
+        box.className = 'non-halal-banner';
+        box.innerHTML = `⚠ NON-HALAL DETECTED: Flagged ingredient(s)/dye(s): <u>${res.hits.join(', ')}</u>. This listing will be highlighted as Non-Halal and hidden when the Haram Exclusion filter is ON.`;
+      } else {
+        box.className = 'halal-ok-banner';
+        box.innerHTML = `✓ No restricted (Haram) materials or alcohol-based dyes detected.`;
+      }
+    }
+
+    function fillNonHalalExample() {
+      document.getElementById('postTitleInput').value = 'Biker Leather Trim Jacket (Test)';
+      document.getElementById('postFabricInput').value = '260 GSM Canvas with pigskin collar patch & alcohol-dye finish';
+      document.getElementById('postNotesInput').value = 'Sample upload to test Non-Halal detection and highlighting.';
+      previewListingHalalStatus();
+    }
+
     function togglePostListingPanel() {
       if (!state.account) { showToast(t('toastSignInFirst')); navigateTo('account'); return; }
       const panel = document.getElementById('postListingPanel');
@@ -1946,15 +2004,24 @@
         container.innerHTML = `<p style="font-size:13px;color:var(--text-secondary);">${t('noCustomListings')}</p>`;
         return;
       }
-      container.innerHTML = mine.map(item => `
-        <div class="inquiry-row">
+      container.innerHTML = mine.map(item => {
+        const scan = scanProductForHaram(item.product);
+        const badge = scan.clean
+          ? `<span class="halal-badge">✓ Halal-Safe Materials</span>`
+          : `<span class="haram-alert-badge">⚠ NON-HALAL • ${scan.hits.join(', ')}</span>`;
+        return `
+        <div class="inquiry-row ${scan.clean ? '' : 'non-halal-row'}">
           <div>
-            <strong>${item.product.name}</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${item.product.name}</strong>
+              ${badge}
+            </div>
             <div style="font-size:12.5px;color:var(--text-secondary);">${item.product.fabric} • MOQ ${item.product.moq} pcs • ${formatDualPrice(item.product.priceUsd)}</div>
           </div>
           <button type="button" class="btn-outline-sm" onclick="deleteListing('${item.id}')">${t('deleteBtn')}</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function updateFilterLabels() {
@@ -2047,8 +2114,9 @@
         const reviewVal = p.reviewCount || 40;
         const onTimeVal = p.onTimePct || 95;
 
+        const cardFlagged = !matScan.clean;
         return `
-          <article class="partner-card">
+          <article class="partner-card ${cardFlagged ? 'non-halal-flagged' : ''}">
             <div class="partner-visual">
               <img src="${p.image}" alt="${p.name}" />
               <div class="visual-overlay">
@@ -2070,7 +2138,10 @@
               <div class="spec-line"><strong>${t('specialtyLabel')}</strong> ${p.fabricSpec}</div>
               <div class="climate-line"><strong>${t('climateFitLabel')}</strong> ${p.climateFit}</div>
               <div class="product-chips">
-                ${p.products.map(pr => `<button type="button" class="product-chip" onclick="openInspectModal('${p.id}', 'products', '${pr.id}')">🧵 ${pr.name} • $${pr.priceUsd.toFixed(2)}</button>`).join('')}
+                ${p.products.map(pr => {
+                  const pScan = scanProductForHaram(pr);
+                  return `<button type="button" class="product-chip ${pScan.clean ? '' : 'non-halal-chip'}" onclick="openInspectModal('${p.id}', 'products', '${pr.id}')">${pScan.clean ? '🧵' : '⚠ NON-HALAL:'} ${pr.name} • $${pr.priceUsd.toFixed(2)}</button>`;
+                }).join('')}
               </div>
             </div>
             <div class="partner-aside">
@@ -2117,7 +2188,11 @@
 
       switchInspectTab(tab);
       const prod = partner.products.find(pr => pr.id === currentInspectProductId) || partner.products[0];
-      document.getElementById('selectedProductDetail').innerHTML = `
+      const pScan = scanProductForHaram(prod);
+      const alertHtml = pScan.clean
+        ? `<div class="halal-ok-banner">✓ No restricted (Haram) materials or alcohol-based dyes detected in this product.</div>`
+        : `<div class="non-halal-banner">⚠ NON-HALAL PRODUCT: Detected restricted material(s)/dye(s): <u>${pScan.hits.join(', ')}</u>.</div>`;
+      document.getElementById('selectedProductDetail').innerHTML = alertHtml + `
         <div class="spec-grid-2">
           <div class="spec-box"><div class="spec-box-label">${t('itemLabel')}</div><div class="spec-box-val">${prod.name} (${prod.sku})</div></div>
           <div class="spec-box"><div class="spec-box-label">${t('unitPriceMoqLabel')}</div><div class="spec-box-val">${formatDualPrice(prod.priceUsd)} • ${prod.moq} pcs</div></div>
@@ -2337,6 +2412,4 @@
     })();
   </script>
   <script src="./framework-engine.js"></script>
-  <script>if(window.ApparelBizFramework){window.ApparelBizFramework.runFrameworkQuickCheck();}</script>
-</body>
-</html>
+  <script>if(window.ApparelBizFramework
