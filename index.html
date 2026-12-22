@@ -692,6 +692,12 @@
               <label for="postHalalCertInput" style="margin:0;font-weight:500;">Seller declares Halal / compliant sourcing</label>
             </div>
           </div>
+          <div class="form-group">
+            <label class="form-label" for="postIngredientsInput">Materials &amp; ingredients *</label>
+            <textarea class="form-input" id="postIngredientsInput" rows="3" required placeholder="List everything, separated by commas: cotton, spandex, reactive dye, softener, horn buttons, leather patch"></textarea>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Include dyes, finishes, glue, lining and accessories. For doubtful items, we ask where they come from.</div>
+            <div id="ingredientResults" aria-live="polite"></div>
+          </div>
           <div id="postHalalPreview" class="halal-preview-box needs_review">
             Enter product title, fabric, or notes to preview automated Halal screening.
           </div>
@@ -1167,7 +1173,7 @@ window.ApparelBizFramework = (() => {
       const certified = Boolean(document.getElementById('postHalalCertInput')?.checked);
       const declaration = document.getElementById('postHalalDeclarationSelect')?.value || 'auto';
 
-      if (!title && !fabric && !climateNote && declaration === 'auto') {
+      if (!title && !fabric && !climateNote && !document.getElementById('postIngredientsInput')?.value.trim() && declaration === 'auto') {
         box.className = 'halal-preview-box needs_review';
         box.textContent = 'Enter product title, fabric, or notes to preview automated Halal / Non-Halal screening.';
         return;
@@ -1198,6 +1204,54 @@ window.ApparelBizFramework = (() => {
     }
 
 ['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput','postHalalDeclarationSelect'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
+<script>
+(function(){
+  const input=document.getElementById('postIngredientsInput'), out=document.getElementById('ingredientResults');
+  if(!input||!out) return;
+  const HARAM=/\b(pork|porcine|pig\w*|pig ?skin|hog|boar|swine|lard|babi|blood|carrion)\b|猪/i;
+  const VEGAN=/\b(synthetic|faux|vegan|plant[- ]based|vegetable|pu) (leather|suede|fur|gelatin|glue)\b/i;
+  const DOUBT=/\b(leather|suede|fur|gelatin|collagen|glue|adhesive|softener|finish\w*|sizing|brush\w*|bristle\w*|horn|bone|down|feathers?|tallow|glycerin|stearic|wax|enzyme|alcohol|ethanol|perfume|fragrance|carmine|cochineal|dyes?|ink)\b/i;
+  const OK=/\b(cotton|polyester|rayon|viscose|nylon|spandex|elastane|linen|modal|tencel|lyocell|bamboo|acrylic|sorona|crepe|silk|wool|zipper|plastic|metal|wood|coconut|corozo|shell|(reactive|synthetic) dyes?)\b/i;
+  const SOURCES=[['','Where does it come from?'],['safe','Plant or synthetic'],['cert','Halal-slaughtered animal, with certificate'],['unknown','Animal, or I am not sure'],['pig','Pig']];
+  const answers={};
+  const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  function scan(){
+    return input.value.split(/[,;\n，、]+/).map(s=>s.trim()).filter(Boolean).map(name=>{
+      const key=name.toLowerCase(), a=answers[key]||{};
+      let status='needs_review', why='Not in our list, so it needs a manual check', ask=false;
+      if(VEGAN.test(key)){status='halal';why='Declared non-animal';}
+      else if(HARAM.test(key)){status='non_halal';why='Pig-derived, blood or carrion';}
+      else if(/\b(reactive|synthetic) dyes?\b/.test(key)){status='halal';why='Synthetic dye';}
+      else if(DOUBT.test(key)){
+        ask=true; why='Doubtful: can come from animals or alcohol';
+        if(a.source==='safe'){status='halal';why='Seller says plant or synthetic';}
+        if(a.source==='cert'){ if(a.cert){status='halal';why='Seller certificate '+a.cert+' (not verified)';} else why='Enter the certificate number'; }
+        if(a.source==='pig'){status='non_halal';why='Seller says it comes from pig';}
+      }
+      else if(OK.test(key)){status='halal';why='No concern found';}
+      return {name,key,status,why,ask};
+    });
+  }
+  function draw(){
+    const colour={halal:'#12613b',needs_review:'#8a5c12',non_halal:'#9e2a2b'};
+    const label={halal:'OK',needs_review:'Doubtful',non_halal:'Haram'};
+    out.innerHTML=scan().map(r=>{const a=answers[r.key]||{};return `<div style="border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:12.5px;">
+      <strong>${esc(r.name)}</strong> <strong style="color:${colour[r.status]}">${label[r.status]}</strong><div>${esc(r.why)}</div>
+      ${r.ask?`<select class="form-select" data-k="${esc(r.key)}" data-f="source" aria-label="Source of ${esc(r.name)}">${SOURCES.map(s=>`<option value="${s[0]}" ${a.source===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select>`:''}
+      ${r.ask&&a.source==='cert'?`<input class="form-input" data-k="${esc(r.key)}" data-f="cert" placeholder="Certificate number" value="${esc(a.cert||'')}">`:''}</div>`;}).join('');
+  }
+  input.addEventListener('input',()=>{draw();updatePostHalalPreview();});
+  out.addEventListener('change',e=>{const d=e.target.dataset; if(!d.k)return; (answers[d.k]=answers[d.k]||{})[d.f]=e.target.value.trim(); draw(); updatePostHalalPreview();});
+  input.form?.addEventListener('reset',()=>{for(const k in answers)delete answers[k]; out.innerHTML='';});
+  // the listing gets the worst result from both checks
+  const base=evaluateHalalListing, rank={halal:0,needs_review:1,non_halal:2};
+  evaluateHalalListing=function(args){
+    const r=base(args), rows=scan().filter(x=>x.status!=='halal');
+    const status=rows.reduce((s,x)=>rank[x.status]>rank[s]?x.status:s,r.status);
+    return {status,reasons:[...r.reasons,...rows.map(x=>x.name+': '+x.why)]};
+  };
+})();
+</script>
 <script>
     const API_BASE = window.location.origin.startsWith('http') && !window.location.origin.includes('null') ? '' : 'http://localhost:3000';
     let backendConnected = false;
