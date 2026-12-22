@@ -1487,6 +1487,9 @@
         completedOrders: 0,
         orderHistoryCount: 0,
         platformTenureMonths: 0,
+        completedOrders: 0,
+        orderHistoryCount: 0,
+        platformTenureMonths: 0,
         name: 'Guangzhou Lingnan Modest Apparel Co., Ltd.',
         city: 'Panyu, Guangzhou, China',
         contactName: 'Lin Xiaomei',
@@ -2181,15 +2184,44 @@
       const fw = window.ApparelBizFramework;
       if (!p || !fw || typeof fw.computeTrustBreakdown !== 'function') return;
       const info = fw.computeTrustBreakdown(p);
-      const lines = info.breakdown.map(b => `- ${b.label}: ${b.pts}/${b.max} pts (${b.detail})`).join('\n');
-      alert(
-        `${p.name}\n` +
-        `Trust Score: ${info.score}/100 — ${info.tier}\n` +
-        `Formula: ${info.formula}\n` +
-        `Reasoning: ${info.reasoning}\n\n` +
-        `Breakdown:\n${lines}`
-      );
+      let modal = document.getElementById('trustBreakdownModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'trustBreakdownModal';
+        modal.className = 'modal-backdrop';
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+        modal.innerHTML = `
+          <div class="modal-box" style="max-width:540px;">
+            <div class="modal-header">
+              <div>
+                <div class="modal-title" id="trustModalTitle">Trust Score Breakdown</div>
+                <div style="font-size:12.5px;color:var(--text-secondary);" id="trustModalSub"></div>
+              </div>
+              <button class="close-btn" onclick="document.getElementById('trustBreakdownModal').classList.remove('open')">✕</button>
+            </div>
+            <div id="trustModalBody"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+      document.getElementById('trustModalTitle').textContent = `${p.name}`;
+      document.getElementById('trustModalSub').textContent = `${info.tier} — ${info.score}/100`;
+      const rows = info.breakdown.map(b =>
+        `<div style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--border-light);border-radius:8px;margin-bottom:6px;background:var(--bg-page);">
+          <div><strong>${b.label}</strong><div style="font-size:12px;color:var(--text-secondary);">${b.detail}</div></div>
+          <div style="font-weight:700;color:var(--accent-crimson);">${b.pts}/${b.max} pts</div>
+        </div>`
+      ).join('');
+      document.getElementById('trustModalBody').innerHTML = `
+        <div style="background:var(--bg-warm-tint);border:1px solid #ecd9be;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;">
+          <div><strong>Formula:</strong> ${info.formula}</div>
+          <div style="margin-top:4px;"><strong>Reasoning:</strong> ${info.reasoning}</div>
+        </div>
+        ${rows}
+      `;
+      modal.classList.add('open');
     }
+
 
     function renderPartners() {
       renderMyPostedListings();
@@ -2209,7 +2241,7 @@
         const productStatuses = (p.products || []).map(pr => normalizeHalalStatus(pr.halalStatus));
         const hasPendingOrNonHalal = productStatuses.some(st => st === 'non_halal' || st === 'needs_review')
           || String(p.halalStatus || '').toLowerCase() === 'halal_pending';
-        if (halalOnly && (!p.halalCertId || hasPendingOrNonHalal)) return false;
+        if (halalOnly && (!p.halalCertId || hasPendingOrNonHalal || String(p.halalIssuer || '').toLowerCase().includes('pending'))) return false;
         if (activeHalalFilter !== 'all') {
           if (activeHalalFilter === 'non_halal' && !productStatuses.includes('non_halal')) return false;
           if (activeHalalFilter === 'needs_review' && !productStatuses.includes('needs_review')) return false;
@@ -2667,3 +2699,4 @@
 ['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput','postHalalDeclarationSelect'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
 </body>
 </html>
+
