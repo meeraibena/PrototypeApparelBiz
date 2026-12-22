@@ -744,7 +744,7 @@
             </label>
             <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="fwHalalOnly" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
-              Halal-Certified Suppliers Only (excludes Pending)
+              Halal-Verified Suppliers Only
             </label>
           </div>
         </div>
@@ -1484,6 +1484,9 @@
       {
         id: 'lingnan',
         side: 'manufacturer',
+        completedOrders: 0,
+        orderHistoryCount: 0,
+        platformTenureMonths: 0,
         name: 'Guangzhou Lingnan Modest Apparel Co., Ltd.',
         city: 'Panyu, Guangzhou, China',
         contactName: 'Lin Xiaomei',
@@ -1525,6 +1528,9 @@
       {
         id: 'keqiao-cloudknit',
         side: 'manufacturer',
+        completedOrders: 0,
+        orderHistoryCount: 0,
+        platformTenureMonths: 0,
         name: 'Shaoxing Keqiao CloudKnit Textiles & Garments',
         city: 'Keqiao, Zhejiang, China',
         contactName: 'Chen Wei',
@@ -2169,6 +2175,22 @@
       await syncFromBackend();
     }
 
+
+    function openTrustBreakdownModal(partnerId) {
+      const p = partners.find(item => item.id === partnerId);
+      const fw = window.ApparelBizFramework;
+      if (!p || !fw || typeof fw.computeTrustBreakdown !== 'function') return;
+      const info = fw.computeTrustBreakdown(p);
+      const lines = info.breakdown.map(b => `- ${b.label}: ${b.pts}/${b.max} pts (${b.detail})`).join('\n');
+      alert(
+        `${p.name}\n` +
+        `Trust Score: ${info.score}/100 — ${info.tier}\n` +
+        `Formula: ${info.formula}\n` +
+        `Reasoning: ${info.reasoning}\n\n` +
+        `Breakdown:\n${lines}`
+      );
+    }
+
     function renderPartners() {
       renderMyPostedListings();
       const targetSide = getActiveSide() === 'importer' ? 'manufacturer' : 'importer';
@@ -2184,12 +2206,14 @@
         if (p.side !== targetSide) return false;
         if (activeCategory !== 'All Categories' && !p.categories.includes(activeCategory)) return false;
         if (p.moq > maxMoq || p.priceUsd > maxPrice) return false;
-        if (halalOnly && (!p.halalCertId || String(p.halalIssuer || '').toLowerCase().includes('pending'))) return false;
+        const productStatuses = (p.products || []).map(pr => normalizeHalalStatus(pr.halalStatus));
+        const hasPendingOrNonHalal = productStatuses.some(st => st === 'non_halal' || st === 'needs_review')
+          || String(p.halalStatus || '').toLowerCase() === 'halal_pending';
+        if (halalOnly && (!p.halalCertId || hasPendingOrNonHalal)) return false;
         if (activeHalalFilter !== 'all') {
-          const statuses = p.products.map(pr => normalizeHalalStatus(pr.halalStatus));
-          if (activeHalalFilter === 'non_halal' && !statuses.includes('non_halal')) return false;
-          if (activeHalalFilter === 'needs_review' && !statuses.includes('needs_review')) return false;
-          if (activeHalalFilter === 'halal' && statuses.includes('non_halal')) return false;
+          if (activeHalalFilter === 'non_halal' && !productStatuses.includes('non_halal')) return false;
+          if (activeHalalFilter === 'needs_review' && !productStatuses.includes('needs_review')) return false;
+          if (activeHalalFilter === 'halal' && (!p.halalCertId || hasPendingOrNonHalal)) return false;
         }
         if (excludeHaram && fw && typeof fw.scanTextForHaram === 'function') {
           const hayMat = [p.fabricSpec, ...p.products.map(pr => pr.fabric || '')].join(' ');
@@ -2212,7 +2236,7 @@
         const followLabel = fStatus.isMutual ? t('mutualFollowBtn') : fStatus.userFollows ? t('followingBtn') : t('followBtn');
         const followClass = fStatus.isMutual ? 'follow-btn mutual' : fStatus.userFollows ? 'follow-btn following' : 'follow-btn';
         const isComparing = state.compareIds.includes(p.id);
-        const trust = fw && fw.computeTrustBadge ? fw.computeTrustBadge(p) : { tier: 'Verified Member', score: 85, badgeClass: 'trust-tier-standard', formulaText: 'Rating (0-40) + Halal (0-25) + Escrow (0-20) + On-Time (0-15)' };
+        const trust = fw && fw.computeTrustBadge ? fw.computeTrustBadge(p) : { tier: 'Verified Member', score: 85, badgeClass: 'trust-tier-standard' };
         const halalBadge = p.halalCertId
           ? `<span class="halal-badge">✓ Halal Verified • ${p.halalCertId}</span>`
           : `<span class="haram-alert-badge">Halal Pending</span>`;
@@ -2241,8 +2265,7 @@
               <div class="partner-title-row">
                 <span class="rank-badge">#${idx + 1}</span>
                 <h2 class="partner-name">${p.name}</h2>
-                <span class="trust-badge ${trust.badgeClass}" title="${trust.formulaText || ''}">★ ${trust.tier} (${trust.score}/100)</span>
-                <div class="trust-formula-caption" style="font-size:11px;color:var(--text-secondary);width:100%;margin-top:2px;">Score basis: ${trust.formulaText || 'Rating (40) + Halal (25) + Escrow (20) + On-Time (15)'}</div>
+                <button type="button" class="trust-badge ${trust.badgeClass}" style="cursor:pointer;" title="Click for trust score calculation & reasoning" onclick="openTrustBreakdownModal('${p.id}')">★ ${trust.tier} (${trust.score})</button>
                 ${halalBadge}
                 ${haramBadge}
                 <span class="rating-row"><span class="rating-stars">★★★★★</span> <strong>${ratingVal}</strong> (${reviewVal}) • ${onTimeVal}% on-time</span>
@@ -2565,7 +2588,7 @@
     function normalizeHalalStatus(status) {
       const s = String(status || '').toLowerCase();
       if (s === 'non_halal' || s === 'non-halal' || s === 'haram') return 'non_halal';
-      if (s === 'needs_review' || s === 'review') return 'needs_review';
+      if (s === 'halal_pending' || s === 'pending' || s === 'needs_review' || s === 'review') return 'needs_review';
       return 'halal';
     }
 
