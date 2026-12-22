@@ -2339,130 +2339,62 @@
   <script src="./framework-engine.js"></script>
   <script>if(window.ApparelBizFramework){window.ApparelBizFramework.runFrameworkQuickCheck();}</script>
 
-<style id="apparelbiz-halal-guard-style">
-  .listing-card--non-halal,
-  .product-card--non-halal,
-  [data-halal-status="non_halal"] {
-    border: 2px solid #dc2626 !important;
-    background-color: #fef2f2 !important;
-  }
-  .halal-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 9999px;
-    font-size: 11px;
-    font-weight: 700;
-    margin-left: 6px;
-  }
-  .halal-badge--non-halal {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fca5a5;
-  }
-  .halal-badge--halal {
-    background: #dcfce7;
-    color: #166534;
-  }
-  .halal-badge--unverified {
-    background: #fef3c7;
-    color: #92400e;
-  }
-  #publishHalalBanner {
-    margin: 10px 0;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid #f87171;
-    background: #fef2f2;
-    color: #7f1d1d;
-    font-size: 13px;
-    font-weight: 600;
-  }
+<style id="apparel-halal-styles">
+  .listing-non-halal { border: 2px solid #b91c1c !important; background: #fef2f2 !important; }
+  .non-halal-badge { display: inline-flex; align-items: center; gap: 6px; background: #991b1b; color: #fff; font-weight: 700; font-size: 12px; padding: 3px 8px; border-radius: 4px; }
+  .non-halal-alert { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #b91c1c; background: #fee2e2; color: #7f1d1d; font-size: 12px; }
 </style>
-<script id="apparelbiz-halal-guard-script">
+<script id="apparel-halal-scanner">
 (function () {
-  function runCheck(materialsText, hasCert) {
-    if (window.ApparelBizFramework && typeof window.ApparelBizFramework.evaluateMaterialHalalStatus === 'function') {
-      return window.ApparelBizFramework.evaluateMaterialHalalStatus(materialsText, hasCert);
-    }
-    const lower = String(materialsText || '').toLowerCase();
-    const hits = ['pork', 'porcine', 'pigskin', 'lard', 'bacon', 'alcohol', 'ethanol', 'babi', '猪肉'].filter(k => lower.includes(k));
-    return hits.length
-      ? { isNonHalal: true, halalStatus: 'non_halal', halalLabel: 'Non-Halal', flaggedMaterials: hits, requiresWarning: true }
-      : { isNonHalal: false, halalStatus: hasCert ? 'halal' : 'unverified', halalLabel: hasCert ? 'Halal Certified' : 'Unverified Material', flaggedMaterials: [], requiresWarning: false };
+  const TERMS = [
+    'porcine', 'pigskin', 'pig leather', 'pig suede', 'lard', 'tallow',
+    'hog', 'boar', 'swine', 'bone glue', 'gelatin', 'animal collagen',
+    'ethanol', 'alcohol finish', 'alcohol-dye', 'denatured alcohol', 'isopropyl',
+    'non-halal-gelatin-trim', 'carminic acid', 'carmine', 'cochineal', 'shellac'
+  ];
+  function scanText(text) {
+    const lower = String(text || '').toLowerCase();
+    return TERMS.filter(t => lower.includes(t));
   }
-
-  function attachPublishGuard() {
-    const forms = Array.from(document.querySelectorAll('form'));
-    const publishForm = forms.find(f => /publish|listing|product/i.test(f.id || '') || /publish|listing/i.test(f.innerHTML || ''));
-    if (!publishForm) return;
-
-    const matInput = publishForm.querySelector('textarea[name*="mat" i], input[name*="mat" i], textarea[id*="mat" i], input[id*="mat" i], textarea, input[type="text"]');
-    let banner = document.getElementById('publishHalalBanner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'publishHalalBanner';
-      banner.hidden = true;
-      publishForm.appendChild(banner);
-    }
-
-    function sync() {
-      const text = [
-        matInput ? matInput.value : '',
-        publishForm.textContent ? '' : ''
-      ].join(' ');
-      const certEl = publishForm.querySelector('input[type="checkbox"][id*="halal" i], input[type="checkbox"][name*="halal" i]');
-      const check = runCheck(matInput ? matInput.value : text, certEl ? certEl.checked : false);
-      if (check.isNonHalal) {
-        banner.hidden = false;
-        banner.innerHTML = 'Non-Halal Material Detected (' + check.flaggedMaterials.join(', ') + '). This listing will be labeled and highlighted as Non-Halal.';
-      } else {
-        banner.hidden = true;
-        banner.textContent = '';
-      }
-    }
-
-    publishForm.addEventListener('input', sync, true);
-    publishForm.addEventListener('change', sync, true);
-    publishForm.addEventListener('submit', function (e) {
-      const check = runCheck(matInput ? matInput.value : '', false);
-      if (check.isNonHalal) {
-        sync();
-      }
-    }, true);
-  }
-
-  function decorateListings() {
-    const cards = document.querySelectorAll('[class*="listing"], [class*="product"], article');
-    cards.forEach((card) => {
-      if (card.closest('form') || card.querySelector('.halal-badge')) return;
-      const text = card.textContent || '';
-      if (!/moq|fabric|material|price|¥|idr|rp/i.test(text)) return;
-      const check = runCheck(text, /halal/i.test(text));
-      card.setAttribute('data-halal-status', check.halalStatus);
-      if (check.isNonHalal) {
-        card.classList.add('listing-card--non-halal');
-      }
-      const heading = card.querySelector('h3, h4, .title, strong');
-      if (heading) {
-        const badge = document.createElement('span');
-        badge.className = 'halal-badge halal-badge--' + check.halalStatus.replace('_', '-');
-        badge.textContent = check.halalLabel;
-        heading.appendChild(badge);
+  function decorateDom() {
+    const cards = document.querySelectorAll('[data-listing], .listing-card, .product-card, article');
+    cards.forEach(card => {
+      if (card.dataset.halalDecorated) return;
+      const hits = scanText(card.textContent);
+      if (hits.length > 0) {
+        card.classList.add('listing-non-halal');
+        const badge = document.createElement('div');
+        badge.className = 'non-halal-badge';
+        badge.textContent = 'NON-HALAL · ' + hits.join(', ');
+        card.prepend(badge);
+        const note = document.createElement('div');
+        note.className = 'non-halal-alert';
+        note.textContent = 'Muslim buyer notice: Contains non-halal ingredients/materials (' + hits.join(', ') + ').';
+        card.appendChild(note);
+        card.dataset.halalDecorated = '1';
       }
     });
   }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    attachPublishGuard();
-    decorateListings();
-    const obs = new MutationObserver(() => decorateListings());
-    obs.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const hits = scanText(Array.from(new FormData(form).values()).join(' '));
+    if (hits.length > 0 && !form.dataset.halalConfirmed) {
+      e.preventDefault();
+      const ok = window.confirm('Non-halal ingredients detected (' + hits.join(', ') + '). This listing will be highlighted and labeled NON-HALAL for Muslim buyers. Publish anyway?');
+      if (ok) {
+        form.dataset.halalConfirmed = '1';
+        form.requestSubmit();
+      }
+    }
+  }, true);
+  const observer = new MutationObserver(() => decorateDom());
+  window.addEventListener('DOMContentLoaded', () => {
+    decorateDom();
+    observer.observe(document.body, { childList: true, subtree: true });
   });
 })();
 </script>
 
 </body>
 </html>
-
