@@ -1099,6 +1099,10 @@ window.ApparelBizFramework = (() => {
     // Automated Halal Screening Engine (Client-side & Backend-synced)
     const HARAM_RULES = [
       { term: 'pork', reason: 'Contains pork' },
+      { term: 'pig', reason: 'Contains pig-derived material' },
+      { term: 'pigs', reason: 'Contains pig-derived material' },
+      { term: 'swine', reason: 'Contains pig-derived material' },
+      { term: 'boar', reason: 'Contains pig-derived material' },
       { term: 'porcine', reason: 'Contains porcine material' },
       { term: 'pigskin', reason: 'Contains pigskin leather' },
       { term: 'hog', reason: 'Contains hog-derived material' },
@@ -1208,7 +1212,7 @@ window.ApparelBizFramework = (() => {
 (function(){
   const input=document.getElementById('postIngredientsInput'), out=document.getElementById('ingredientResults');
   if(!input||!out) return;
-  const HARAM=/\b(pork|porcine|pig\w*|pig ?skin|hog|boar|swine|lard|babi|blood|carrion)\b|猪/i;
+  const HARAM=/\b(pork|porcine|pigs?|pig ?skins?|hog|boar|swine|lard|babi|blood|carrion)\b|猪/i;
   const VEGAN=/\b(synthetic|faux|vegan|plant[- ]based|vegetable|pu) (leather|suede|fur|gelatin|glue)\b/i;
   const DOUBT=/\b(leather|suede|fur|gelatin|collagen|glue|adhesive|softener|finish\w*|sizing|brush\w*|bristle\w*|horn|bone|down|feathers?|tallow|glycerin|stearic|wax|enzyme|alcohol|ethanol|perfume|fragrance|carmine|cochineal|dyes?|ink)\b/i;
   const OK=/\b(cotton|polyester|rayon|viscose|nylon|spandex|elastane|linen|modal|tencel|lyocell|bamboo|acrylic|sorona|crepe|silk|wool|zipper|plastic|metal|wood|coconut|corozo|shell|(reactive|synthetic) dyes?)\b/i;
