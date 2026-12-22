@@ -693,6 +693,14 @@
             </div>
           </div>
           <div class="form-group">
+            <div class="form-label">Syar'i features (manufacturers)</div>
+            <label style="display:block;"><input type="checkbox" id="mdLoose"> Loose cut</label>
+            <label style="display:block;"><input type="checkbox" id="mdCover"> Full coverage</label>
+            <label style="display:block;"><input type="checkbox" id="mdKhimar"> Includes khimar</label>
+            <label class="form-label" for="mdOpacity">Tested opacity (%)</label>
+            <input class="form-input" type="number" id="mdOpacity" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
             <label class="form-label" for="postIngredientsInput">Materials &amp; ingredients *</label>
             <textarea class="form-input" id="postIngredientsInput" rows="3" required placeholder="List everything, separated by commas: cotton, spandex, reactive dye, softener, horn buttons, leather patch"></textarea>
             <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Include dyes, finishes, glue, lining and accessories. For doubtful items, we ask where they come from.</div>
@@ -731,8 +739,8 @@
             <label class="form-label" for="fwMoqTier">Factory MOQ Tier</label>
             <select class="form-select" id="fwMoqTier" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()">
               <option value="50-100">50–100 pcs (Small Batch)</option>
-              <option value="~200" selected>~200 pcs (Standard)</option>
-              <option value=">=300">≥300 pcs (Bulk)</option>
+              <option value="~200">~200 pcs (Standard)</option>
+              <option value=">=300" selected>≥300 pcs (Bulk)</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
@@ -758,9 +766,24 @@
           <label class="form-label" for="fwMaterialScanInput">Haram Material / Dye Exclusion Scanner (Test any fabric or dye)</label>
           <input type="text" class="form-input" id="fwMaterialScanInput" placeholder="e.g. cotton, alcohol-dye, pigskin, reactive dye..." oninput="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
         </div>
-        <div id="fwQuickResult" style="font-size:12.5px;background:var(--accent-emerald-bg);color:var(--accent-emerald);padding:8px 12px;border-radius:6px;">
+        <div id="fwQuickResult" style="display:none;font-size:12.5px;background:var(--accent-emerald-bg);color:var(--accent-emerald);padding:8px 12px;border-radius:6px;">
           Ready — adjust filters above to run Syar'i, Halal, Eco &amp; AQL 2.5 checks.
         </div>
+      </div>
+
+      <div class="panel-card" style="margin-bottom:18px;">
+        <div class="panel-title">AQL 2.5 Tracker + Opacity Check</div>
+        <div class="spec-grid-2" style="margin:10px 0;">
+          <label class="form-label">Order / batch name<input class="form-input" id="qcName"></label>
+          <label class="form-label">Factory<input class="form-input" id="qcFactory"></label>
+          <label class="form-label">Lot size (pcs, 2–10000)<input class="form-input" type="number" id="qcLot" min="2" max="10000" step="1"></label>
+          <label class="form-label">Major defects found in sample<input class="form-input" type="number" id="qcDefects" min="0" step="1"></label>
+          <label class="form-label">Lowest measured opacity (%)<input class="form-input" type="number" id="qcOpacity" min="0" max="100" step="0.1"></label>
+        </div>
+        <div id="qcPlan" style="font-size:13px;margin-bottom:8px;">Enter the lot size to see how many pieces to inspect.</div>
+        <button type="button" class="btn-primary-crimson" id="qcSave">Save inspection</button>
+        <div id="qcMsg" role="status" style="font-size:13px;margin-top:8px;"></div>
+        <div id="qcLog"></div>
       </div>
 
       <div class="results-header">
@@ -1255,6 +1278,57 @@ window.ApparelBizFramework = (() => {
     const status=rows.reduce((s,x)=>rank[x.status]>rank[s]?x.status:s,r.status);
     return {status,reasons:[...r.reasons,...rows.map(x=>x.name+': '+x.why)]};
   };
+})();
+</script>
+<script>
+const ABX=(function(){
+  const MIN_OPACITY=95;
+  // sample attributes for the demo companies
+  const SAMPLE={lingnan:{loose:true,cover:true,khimar:false,opacity:98},'keqiao-cloudknit':{loose:true,cover:false,khimar:false,opacity:96}};
+  const WEIGHTS={'syari-loose':{loose:40,cover:35,opaque:25},'standard-modest':{loose:30,cover:40,opaque:30},'khimar-set':{loose:15,cover:30,khimar:40,opaque:15}};
+  const $=id=>document.getElementById(id);
+  function score(p){
+    const w=WEIGHTS[$('fwModestyProfile')?.value]||WEIGHTS['syari-loose'];
+    return Math.max(0,...p.products.map(pr=>{
+      const m=pr.isCustom?pr.modest:SAMPLE[p.id]; if(!m)return 0;
+      const has={loose:m.loose,cover:m.cover,khimar:m.khimar,opaque:m.opacity>=MIN_OPACITY};
+      return Object.keys(w).reduce((s,k)=>s+(has[k]?w[k]:0),0);
+    }));
+  }
+  const moq=p=>Math.min(...[p.moq,...p.products.map(x=>x.moq)].map(Number).filter(n=>n>0));
+  const moqOk=p=>{const t=$('fwMoqTier')?.value; return t==='50-100'?moq(p)<=100:t==='~200'?moq(p)<=200:true;};
+  const badge=p=>`<span class="rating-row">Syar'i match ${score(p)}/100 · from ${moq(p)} pcs</span>`;
+  const read=()=>({loose:$('mdLoose').checked,cover:$('mdCover').checked,khimar:$('mdKhimar').checked,opacity:Number($('mdOpacity').value)||0});
+
+  // ISO 2859-1, general level II, single sampling, normal inspection, AQL 2.5: [largest lot, sample, accept]
+  const PLAN=[[50,5,0],[150,20,1],[280,32,2],[500,50,3],[1200,80,5],[3200,125,7],[10000,200,10]];
+  function plan(lot){
+    if(!Number.isInteger(lot)||lot<2||lot>10000)return null;
+    const r=PLAN.find(x=>lot<=x[0]); return {sample:Math.min(r[1],lot),accept:r[2]};
+  }
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  let log=[]; try{log=JSON.parse(localStorage.getItem('abx_qc'))||[];}catch(e){}
+  const store=()=>{try{localStorage.setItem('abx_qc',JSON.stringify(log));}catch(e){}};
+  function draw(){
+    $('qcLog').innerHTML=log.map((r,i)=>`<div style="border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12.5px;">
+      <strong>${esc(r.name)}</strong> (${esc(r.factory)}) <strong style="color:${r.pass?'#12613b':'#9e2a2b'}">${r.pass?'PASS':'FAIL'}</strong>
+      <div>${esc(r.date)}: lot ${r.lot}, inspected ${r.sample}, defects ${r.defects} (limit ${r.accept}), opacity ${r.opacity}% (minimum ${MIN_OPACITY}%)</div>
+      <button type="button" class="halal-filter-pill" data-del="${i}">Delete</button></div>`).join('');
+  }
+  $('qcLot').addEventListener('input',()=>{const p=plan(Number($('qcLot').value));
+    $('qcPlan').textContent=p?`Inspect ${p.sample} random pieces. Accept if major defects are ${p.accept} or fewer.`:'Enter a whole number from 2 to 10000.';});
+  $('qcSave').addEventListener('click',()=>{
+    const lot=Number($('qcLot').value),p=plan(lot),d=$('qcDefects').value,o=$('qcOpacity').value,name=$('qcName').value.trim(),factory=$('qcFactory').value.trim();
+    const defects=Number(d),opacity=Number(o);
+    if(!name||!factory||!p||d===''||!Number.isInteger(defects)||defects<0||defects>p.sample||o===''||opacity<0||opacity>100){
+      $('qcMsg').textContent='Fill in every box. Defects cannot exceed the sample size, and opacity must be 0 to 100.';return;}
+    const pass=defects<=p.accept&&opacity>=MIN_OPACITY;
+    log.unshift({name,factory,lot,sample:p.sample,accept:p.accept,defects,opacity,pass,date:new Date().toLocaleDateString('en-GB')});
+    store();draw();$('qcMsg').textContent=pass?'Saved: batch passed.':'Saved: batch failed.';
+  });
+  $('qcLog').addEventListener('click',e=>{const i=e.target.dataset.del;if(i===undefined)return;log.splice(Number(i),1);store();draw();});
+  draw();
+  return {score,moqOk,badge,read,plan};
 })();
 </script>
 <script>
@@ -2453,6 +2527,7 @@ window.ApparelBizFramework = (() => {
           halalReasons: halalCheck.reasons,
           halalCertified: certified,
           name: title,
+          modest: ABX.read(),
           sku: 'CST-' + Math.floor(100 + Math.random() * 900),
           priceUsd,
           moq,
@@ -2622,6 +2697,7 @@ window.ApparelBizFramework = (() => {
         const hasPendingOrNonHalal = productStatuses.some(st => st === 'non_halal' || st === 'needs_review')
           || String(p.halalStatus || '').toLowerCase() === 'halal_pending';
         if (halalOnly && (!p.halalCertId || hasPendingOrNonHalal || String(p.halalIssuer || '').toLowerCase().includes('pending'))) return false;
+        if (targetSide === 'manufacturer' && !ABX.moqOk(p)) return false;
         if (activeHalalFilter !== 'all') {
           if (activeHalalFilter === 'non_halal' && !productStatuses.includes('non_halal')) return false;
           if (activeHalalFilter === 'needs_review' && !productStatuses.includes('needs_review')) return false;
@@ -2638,6 +2714,8 @@ window.ApparelBizFramework = (() => {
         }
         return true;
       });
+
+      if (targetSide === 'manufacturer') filtered.sort((a, b) => ABX.score(b) - ABX.score(a));
 
       document.getElementById('resultsHeading').textContent = targetSide === 'manufacturer'
         ? t('resultsManufacturers')
@@ -2681,6 +2759,7 @@ window.ApparelBizFramework = (() => {
                 <button type="button" class="trust-badge ${trust.badgeClass}" style="cursor:pointer;" title="Click for trust score calculation & reasoning" onclick="openTrustBreakdownModal('${p.id}')">★ ${trust.tier} (${trust.score})</button>
                 ${halalBadge}
                 ${haramBadge}
+                ${p.side === 'manufacturer' ? ABX.badge(p) : ''}
                 ${trust.hasHistory ? `<span class="rating-row"><span class="rating-stars">★★★★★</span> <strong>${ratingVal}</strong> (${reviewVal}) • ${onTimeVal}% on-time</span>` : `<span class="rating-row">No trades yet</span>`}
                 <button type="button" class="${followClass}" onclick="toggleFollowPartner('${p.id}')">${followLabel}</button>
               </div>
