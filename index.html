@@ -151,6 +151,15 @@
     .partner-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .rank-badge { font-family: var(--font-serif); font-weight: 700; font-size: 15px; color: var(--accent-crimson); }
     .partner-name { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+
+    .trust-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); }
+    .trust-tier-platinum { background: #1f2937; color: #f9fafb; border: 1px solid #d4af37; }
+    .trust-tier-gold { background: var(--accent-gold-bg); color: #8a5c12; border: 1px solid #e6c687; }
+    .trust-tier-standard { background: var(--accent-indigo-bg); color: var(--accent-indigo); border: 1px solid #c6d7eb; }
+    .halal-badge { display: inline-flex; align-items: center; gap: 4px; background: #e6f6ee; color: #12613b; border: 1px solid #9ad3b6; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); }
+    .haram-alert-badge { display: inline-flex; align-items: center; gap: 4px; background: #fdecec; color: #9e2a2b; border: 1px solid #f2b8b8; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); }
+    .rating-row { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-primary); background: var(--bg-page); border: 1px solid var(--border-light); padding: 3px 9px; border-radius: var(--radius-pill); }
+    .rating-stars { color: #d4891c; letter-spacing: 0.5px; font-weight: 700; }
     .verified-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-emerald-bg); color: var(--accent-emerald); font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: var(--radius-pill); }
 
     .follow-btn { border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); padding: 4px 11px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; }
@@ -575,12 +584,20 @@
               <option value="cn-id-bonded-3pl">CN→ID Bonded 3PL Hub</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0;display:flex;align-items:flex-end;gap:8px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;padding-bottom:8px;">
+          <div class="form-group" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="fwExcludeHaram" checked onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
               Exclude Haram Materials &amp; Alcohol Dyes
             </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="fwHalalOnly" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
+              Halal-Verified Suppliers Only
+            </label>
           </div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="fwMaterialScanInput">Haram Material / Dye Exclusion Scanner (Test any fabric or dye)</label>
+          <input type="text" class="form-input" id="fwMaterialScanInput" placeholder="e.g. cotton, alcohol-dye, pigskin, reactive dye..." oninput="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
         </div>
         <div id="fwQuickResult" style="font-size:12.5px;background:var(--accent-emerald-bg);color:var(--accent-emerald);padding:8px 12px;border-radius:6px;">
           Ready — adjust filters above to run Syar'i, Halal, Eco &amp; AQL 2.5 checks.
@@ -1319,6 +1336,13 @@
         contactName: 'Lin Xiaomei',
         contactRole: 'Export Director',
         verifiedBadge: 'SGS & Halal-Process Verified',
+        halalCertId: 'BPJPH-CN-2026-081',
+        halalIssuer: 'BPJPH / MUI Recognized',
+        rating: 4.9,
+        reviewCount: 128,
+        onTimePct: 98,
+        escrowSupported: true,
+        sslEnabled: true,
         image: FALLBACK_APPAREL_IMG,
         visualTag: 'GUANGZHOU ATELIER • 150 GSM CREPE',
         visualCaption: 'Dedicated modest-wear sewing lines & tropical airflow fabric mill',
@@ -1353,6 +1377,13 @@
         contactName: 'Chen Wei',
         contactRole: 'Head of SEA Merchandising',
         verifiedBadge: 'OEKO-TEX Standard 100',
+        halalCertId: '',
+        halalIssuer: 'Pending Audit',
+        rating: 4.6,
+        reviewCount: 74,
+        onTimePct: 95,
+        escrowSupported: true,
+        sslEnabled: true,
         image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=80',
         visualTag: 'KEQIAO MILL • COOL-TOUCH KNITS',
         visualCaption: 'Vertical fabric knitting & UV-cut casual wear factory in Keqiao',
@@ -1387,6 +1418,13 @@
         contactName: 'Rizky Pratama',
         contactRole: 'Head of Wholesale Sourcing',
         verifiedBadge: 'Gold Export Verified',
+        halalCertId: 'BPJPH-ID-2026-204',
+        halalIssuer: 'BPJPH Indonesia',
+        rating: 4.8,
+        reviewCount: 92,
+        onTimePct: 97,
+        escrowSupported: true,
+        sslEnabled: true,
         image: SURYA_BOUTIQUE_IMG,
         visualTag: 'TANAH ABANG WHOLESALE BUYER HUB',
         visualCaption: 'Tanah Abang Block A wholesale distribution & boutique demand',
@@ -1421,6 +1459,13 @@
         contactName: 'Nadia Kusuma',
         contactRole: 'Merchandising Lead',
         verifiedBadge: 'Verified Retail Chain (14 Stores)',
+        halalCertId: 'BPJPH-ID-2026-319',
+        halalIssuer: 'BPJPH Indonesia',
+        rating: 4.7,
+        reviewCount: 56,
+        onTimePct: 94,
+        escrowSupported: true,
+        sslEnabled: true,
         image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80',
         visualTag: 'BANDUNG RETAIL & DISTRO GROUP',
         visualCaption: '14 youth fashion outlets across Bandung, Yogyakarta & Surabaya',
@@ -1962,10 +2007,19 @@
       const maxMoq = Number(document.getElementById('moqSlider').value);
       const maxPrice = Number(document.getElementById('priceSlider').value);
 
+      const excludeHaram = document.getElementById('fwExcludeHaram')?.checked;
+      const halalOnly = document.getElementById('fwHalalOnly')?.checked;
+      const fw = window.ApparelBizFramework;
+
       const filtered = partners.filter(p => {
         if (p.side !== targetSide) return false;
         if (activeCategory !== 'All Categories' && !p.categories.includes(activeCategory)) return false;
         if (p.moq > maxMoq || p.priceUsd > maxPrice) return false;
+        if (halalOnly && !p.halalCertId) return false;
+        if (excludeHaram && fw && typeof fw.scanTextForHaram === 'function') {
+          const hayMat = [p.fabricSpec, ...p.products.map(pr => pr.fabric || '')].join(' ');
+          if (!fw.scanTextForHaram(hayMat).clean) return false;
+        }
         if (query) {
           const hay = [p.name, p.city, p.fabricSpec, ...p.products.map(pr => pr.name)].join(' ').toLowerCase();
           if (!hay.includes(query)) return false;
@@ -1983,6 +2037,15 @@
         const followLabel = fStatus.isMutual ? t('mutualFollowBtn') : fStatus.userFollows ? t('followingBtn') : t('followBtn');
         const followClass = fStatus.isMutual ? 'follow-btn mutual' : fStatus.userFollows ? 'follow-btn following' : 'follow-btn';
         const isComparing = state.compareIds.includes(p.id);
+        const trust = fw && fw.computeTrustBadge ? fw.computeTrustBadge(p) : { tier: 'Verified Member', score: 85, badgeClass: 'trust-tier-standard' };
+        const halalBadge = p.halalCertId
+          ? `<span class="halal-badge">✓ Halal Verified • ${p.halalCertId}</span>`
+          : `<span class="haram-alert-badge">Halal Pending</span>`;
+        const matScan = fw && fw.scanTextForHaram ? fw.scanTextForHaram([p.fabricSpec, ...p.products.map(pr => pr.fabric || '')].join(' ')) : { clean: true, hits: [] };
+        const haramBadge = matScan.clean ? '' : `<span class="haram-alert-badge">⚠ Flagged: ${matScan.hits.join(', ')}</span>`;
+        const ratingVal = Number(p.rating || 4.6).toFixed(1);
+        const reviewVal = p.reviewCount || 40;
+        const onTimeVal = p.onTimePct || 95;
 
         return `
           <article class="partner-card">
@@ -1997,7 +2060,10 @@
               <div class="partner-title-row">
                 <span class="rank-badge">#${idx + 1}</span>
                 <h2 class="partner-name">${p.name}</h2>
-                <span class="verified-badge">🛡 ${p.verifiedBadge}</span>
+                <span class="trust-badge ${trust.badgeClass}">★ ${trust.tier} (${trust.score})</span>
+                ${halalBadge}
+                ${haramBadge}
+                <span class="rating-row"><span class="rating-stars">★★★★★</span> <strong>${ratingVal}</strong> (${reviewVal}) • ${onTimeVal}% on-time</span>
                 <button type="button" class="${followClass}" onclick="toggleFollowPartner('${p.id}')">${followLabel}</button>
               </div>
               <div class="partner-meta"><span>📍 ${p.city}</span> <span class="contact-highlight">${p.contactName} • ${p.contactRole}</span></div>
@@ -2177,7 +2243,7 @@
       const selected = state.compareIds.map(id => partners.find(p => p.id === id)).filter(Boolean);
       document.getElementById('compareContainer').innerHTML = !selected.length
         ? `<p style="font-size:13.5px;color:var(--text-secondary);">${t('noCompareSelected')}</p>`
-        : `<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Partner</th>${selected.map(p => `<td><strong>${p.name}</strong></td>`).join('')}</tr></thead><tbody><tr><th>MOQ</th>${selected.map(p => `<td>${p.moq} pcs</td>`).join('')}</tr><tr><th>Price</th>${selected.map(p => `<td>${formatDualPrice(p.priceUsd)}</td>`).join('')}</tr></tbody></table></div>`;
+        : `<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Partner</th>${selected.map(p => `<td><strong>${p.name}</strong></td>`).join('')}</tr></thead><tbody><tr><th>MOQ</th>${selected.map(p => `<td>${p.moq} pcs</td>`).join('')}</tr><tr><th>Price</th>${selected.map(p => `<td>${formatDualPrice(p.priceUsd)}</td>`).join('')}</tr><tr><th>Halal Verification</th>${selected.map(p => `<td>${p.halalCertId ? '✓ ' + p.halalCertId : 'Pending'}</td>`).join('')}</tr><tr><th>Supplier Rating</th>${selected.map(p => `<td>★ ${Number(p.rating || 4.6).toFixed(1)} (${p.reviewCount || 40} reviews, ${p.onTimePct || 95}% on-time)</td>`).join('')}</tr></tbody></table></div>`;
 
       const actorId = getActiveActorId();
       const inquiries = state.inquiriesByPartner[actorId] || [];
