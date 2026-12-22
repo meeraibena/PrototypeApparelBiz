@@ -1223,7 +1223,8 @@ window.ApparelBizFramework = (() => {
     return input.value.split(/[,;\n，、]+/).map(s=>s.trim()).filter(Boolean).map(name=>{
       const key=name.toLowerCase(), a=answers[key]||{};
       let status='needs_review', why='Not in our list, so it needs a manual check', ask=false;
-      if(VEGAN.test(key)){status='halal';why='Declared non-animal';}
+      if(/\b(alcohol|ethanol)[- ]?(based )?(dyes?|finish)\b/.test(key)){status='non_halal';why='Alcohol-based dye or finish';}
+      else if(VEGAN.test(key)){status='halal';why='Declared non-animal';}
       else if(HARAM.test(key)){status='non_halal';why='Pig-derived, blood or carrion';}
       else if(/\b(reactive|synthetic) dyes?\b/.test(key)){status='halal';why='Synthetic dye';}
       else if(DOUBT.test(key)){
@@ -2626,6 +2627,7 @@ window.ApparelBizFramework = (() => {
           if (activeHalalFilter === 'needs_review' && !productStatuses.includes('needs_review')) return false;
           if (activeHalalFilter === 'halal' && (!p.halalCertId || hasPendingOrNonHalal)) return false;
         }
+        if (excludeHaram && productStatuses.includes('non_halal')) return false;
         if (excludeHaram && fw && typeof fw.scanTextForHaram === 'function') {
           const hayMat = [p.fabricSpec, ...p.products.map(pr => pr.fabric || '')].join(' ');
           if (!fw.scanTextForHaram(hayMat).clean) return false;
