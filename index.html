@@ -878,6 +878,327 @@
   <div class="toast" id="toastEl"></div>
 
   <script>
+window.ApparelBizFramework = (() => {
+  const HARAM_TOKENS = [
+    'pigskin', 'porcine', 'hog bristle', 'horsehair',
+    'alcohol-dye', 'alcohol dye', 'ethanol-finish', 'ethanol finish',
+    'carmine', 'cochineal', 'e120', 'shellac', 'gelatin sizing'
+  ];
+
+  function scanTextForHaram(text = '') {
+    const lower = String(text || '').toLowerCase();
+    const hits = HARAM_TOKENS.filter(token => lower.includes(token));
+    return {
+      clean: hits.length === 0,
+      hits
+    };
+  }
+
+  function evaluateConsumerCompliance(item, opts = {}) {
+    const materials = (item.materials || []).map(m => String(m).toLowerCase());
+    const combined = materials.join(' ');
+    const scan = scanTextForHaram(combined);
+    const halalVerified = Boolean(item.halalCertId) && scan.clean;
+
+    const modestyScore =
+      (item.looseCut ? 40 : 15) +
+      (item.fullCoverage ? 35 : 10) +
+      (opts.profile === 'syari-loose' && item.syariCompliant ? 25 : 15);
+
+    const ecoScore = Math.min(
+      100,
+      (item.biodegradable ? 35 : 0) +
+        (item.recycledContentPct ? Math.min(35, Number(item.recycledContentPct) * 0.5) : 0) +
+        (item.recyclingProgram ? 30 : 0)
+    );
+
+    return {
+      halalVerified,
+      haramExcluded: scan.clean,
+      haramHits: scan.hits,
+      modestyScore: Math.min(100, modestyScore),
+      ecoScore
+    };
+  }
+
+  function computeTrustBreakdown(supplier = {}) {
+    const orderCount = Number(supplier.completedOrders ?? supplier.orderHistoryCount ?? 0);
+    const tenureMonths = Number(supplier.platformTenureMonths || 0);
+    const hasHistory = orderCount > 0 || tenureMonths > 0;
+    const halalStatus = String(supplier.halalStatus || '').toLowerCase();
+    const halalOk = Boolean(supplier.halalCertId) && halalStatus !== 'halal_pending' && halalStatus !== 'pending';
+    const escrowOk = Boolean(supplier.escrowSupported);
+    const onTime = hasHistory ? Number(supplier.onTimePct ?? 0) : 0;
+    const rating = hasHistory ? Number(supplier.rating ?? 0) : 0;
+
+    const historyPts = hasHistory
+      ? Math.min(20, Math.round(Math.min(orderCount, 20) * 0.7 + Math.min(tenureMonths, 12) * 0.5))
+      : 0;
+    const halalPts = halalOk ? 25 : 0;
+    const escrowPts = escrowOk ? 20 : 0;
+    const onTimePts = hasHistory ? Math.round((Math.min(100, onTime) / 100) * 15) : 0;
+    const ratingPts = hasHistory ? Math.round((Math.min(5, rating) / 5) * 20) : 0;
+
+    const score = Math.max(0, Math.min(100, historyPts + halalPts + escrowPts + onTimePts + ratingPts));
+    let tier = 'Low Trust (No History)';
+    let badgeClass = 'trust-tier-standard';
+    if (score >= 92 && halalOk && hasHistory) {
+      tier = 'Platinum Trust';
+      badgeClass = 'trust-tier-platinum';
+    } else if (score >= 82 && hasHistory) {
+      tier = 'Gold Trust';
+      badgeClass = 'trust-tier-gold';
+    } else if (score >= 55 && hasHistory) {
+      tier = 'Developing Trust';
+    }
+
+    return {
+      tier,
+      score,
+      badgeClass,
+      halalOk,
+      escrowOk,
+      hasHistory,
+      formula: 'History (20) + Halal Cert (25) + Escrow (20) + On-Time (15) + Rating (20)',
+      reasoning: hasHistory
+        ? `Calculated from ${orderCount} completed platform orders, ${tenureMonths} months tenure, ${onTime}% on-time delivery, and ${rating}/5 rating.`
+        : 'This score is low on purpose: this company has not completed any trades on ApparelBiz yet, so order history, on-time delivery and buyer rating all score 0. The score can rise after real trades are completed here.',
+      breakdown: [
+        { label: 'Business History & Tenure', pts: historyPts, max: 20, detail: hasHistory ? `${orderCount} orders, ${tenureMonths} mo` : '0 orders (no history yet)' },
+        { label: 'Halal Certification', pts: halalPts, max: 25, detail: halalOk ? supplier.halalCertId : 'Pending / Unverified' },
+        { label: 'Escrow Protection', pts: escrowPts, max: 20, detail: escrowOk ? 'Enabled' : 'Not enabled' },
+        { label: 'On-Time Delivery', pts: onTimePts, max: 15, detail: hasHistory ? `${onTime}%` : 'N/A (0 history)' },
+        { label: 'Buyer Rating', pts: ratingPts, max: 20, detail: hasHistory ? `${rating}/5` : 'N/A (0 history)' }
+      ]
+    };
+  }
+
+  function computeTrustBadge(supplier = {}) {
+    return computeTrustBreakdown(supplier);
+  }
+
+
+  function evaluateSupplierCredibility(supplier) {
+    const sslEscrow = Boolean(supplier.sslEnabled && supplier.escrowSupported);
+    const ratingScore = Math.min(100, Math.round((Number(supplier.rating || 4.5) / 5) * 70 + (sslEscrow ? 30 : 0)));
+    return {
+      sslEscrow,
+      credibilityScore: ratingScore,
+      trust: computeTrustBadge(supplier),
+      kolFeedReady: Boolean(supplier.kolFeedUrl || (supplier.channels && supplier.channels.length)),
+      recommendedLane: supplier.customsLane || 'cn-id-sea-lcl'
+    };
+  }
+
+  function evaluateFactoryGate(factory, reqSpec = {}) {
+    const moq = Number(factory.moq || 0);
+    const tier = moq <= 100 ? '50-100' : moq <= 250 ? '~200' : '>=300';
+    const sampleOk = Number(factory.sampleDays || 7) >= 1 && Number(factory.sampleDays || 7) <= 15;
+    const bulkOk = Number(factory.bulkDays || 30) >= 15 && Number(factory.bulkDays || 30) <= 60;
+    const opacityOk = Number(factory.opacityPct || 98) >= Number(reqSpec.minOpacityPct || 95);
+    const certGatePassed = Boolean(factory.halalCertId && factory.ecoCertId && factory.aqlLevel === 'AQL 2.5');
+
+    return {
+      moqTier: tier,
+      sampleWindowValid: sampleOk,
+      bulkWindowValid: bulkOk,
+      opacityOk,
+      certGatePassed,
+      bridgeReady: certGatePassed && opacityOk && (sampleOk || bulkOk)
+    };
+  }
+
+  function generateLookbookFeed(items = []) {
+    return items.map((it, i) => ({
+      slot: i + 1,
+      sku: it.sku || `SKU-${i + 1}`,
+      title: it.name || 'Modest Capsule',
+      channels: ['Instagram Reels', 'TikTok Shop', 'Lookbook PDF'],
+      upcycleNote: it.upcycleGuide || 'Cold wash, line dry, eligible for brand take-back credit.'
+    }));
+  }
+
+  function runFrameworkQuickCheck() {
+    const profileEl = document.getElementById('fwModestyProfile');
+    const excludeHaramEl = document.getElementById('fwExcludeHaram');
+    const halalOnlyEl = document.getElementById('fwHalalOnly');
+    const moqTierEl = document.getElementById('fwMoqTier');
+    const laneEl = document.getElementById('fwCustomsLane');
+    const scanInputEl = document.getElementById('fwMaterialScanInput');
+    const outEl = document.getElementById('fwQuickResult');
+    if (!outEl) return;
+
+    const customText = scanInputEl ? scanInputEl.value.trim() : '';
+    const materials = ['155 GSM Cey Airflow Crepe', 'Halal-compliant reactive dye'];
+    if (customText) materials.push(customText);
+
+    const res = evaluateConsumerCompliance(
+      {
+        materials,
+        halalCertId: 'BPJPH-ID-2026',
+        looseCut: true,
+        fullCoverage: true,
+        syariCompliant: profileEl ? profileEl.value === 'syari-loose' : true,
+        biodegradable: true,
+        recycledContentPct: 30,
+        recyclingProgram: true
+      },
+      { profile: profileEl ? profileEl.value : 'syari-loose' }
+    );
+    const gate = evaluateFactoryGate({
+      moq: moqTierEl && moqTierEl.value === '50-100' ? 80 : moqTierEl && moqTierEl.value === '~200' ? 200 : 350,
+      sampleDays: 10,
+      bulkDays: 30,
+      opacityPct: 98,
+      halalCertId: 'HALAL-CN-2026',
+      ecoCertId: 'OEKO-TEX-100',
+      aqlLevel: 'AQL 2.5'
+    });
+    const excludeOn = excludeHaramEl ? excludeHaramEl.checked : true;
+    const halalOnly = halalOnlyEl ? halalOnlyEl.checked : false;
+    const haramText = excludeOn
+      ? (res.haramExcluded ? 'PASS (Haram materials/dyes excluded)' : `BLOCKED (${res.haramHits.join(', ')})`)
+      : 'Exclusion off';
+    const laneText = laneEl ? laneEl.value : 'cn-id-sea-lcl';
+
+    outEl.style.background = !res.haramExcluded && excludeOn ? '#fdecec' : 'var(--accent-emerald-bg)';
+    outEl.style.color = !res.haramExcluded && excludeOn ? '#9e2a2b' : 'var(--accent-emerald)';
+    outEl.innerHTML =
+      `<strong>Halal Filter:</strong> ${halalOnly ? 'Verified Only' : 'All'} &nbsp;|&nbsp; ` +
+      `<strong>Modesty:</strong> ${res.modestyScore}/100 &nbsp;|&nbsp; ` +
+      `<strong>Haram Engine:</strong> ${haramText} &nbsp;|&nbsp; ` +
+      `<strong>Eco:</strong> ${res.ecoScore}/100 &nbsp;|&nbsp; ` +
+      `<strong>Factory Gate:</strong> ${gate.certGatePassed ? 'AQL 2.5 + Certs Passed' : 'Pending'} (${gate.moqTier} pcs, ${laneText})`;
+
+    if (typeof window.renderPartners === 'function') {
+      window.renderPartners();
+    }
+  }
+
+  return {
+    HARAM_TOKENS,
+    scanTextForHaram,
+    evaluateConsumerCompliance,
+    computeTrustBadge,
+    computeTrustBreakdown,
+    evaluateSupplierCredibility,
+    evaluateFactoryGate,
+    generateLookbookFeed,
+    runFrameworkQuickCheck
+  };
+})();
+
+</script>
+<script>
+    // Automated Halal Screening Engine (Client-side & Backend-synced)
+    const HARAM_RULES = [
+      { term: 'pork', reason: 'Contains pork' },
+      { term: 'porcine', reason: 'Contains porcine material' },
+      { term: 'pigskin', reason: 'Contains pigskin leather' },
+      { term: 'hog', reason: 'Contains hog-derived material' },
+      { term: 'lard', reason: 'Contains lard' },
+      { term: 'bacon', reason: 'Contains bacon' },
+      { term: 'ham', reason: 'Contains ham' },
+      { term: 'alcohol', reason: 'Contains alcohol' },
+      { term: 'ethanol', reason: 'Contains ethanol' },
+      { term: 'wine', reason: 'Contains wine' },
+      { term: 'beer', reason: 'Contains beer' },
+      { term: 'liquor', reason: 'Contains liquor' },
+      { term: 'blood', reason: 'Contains blood-derived material' },
+      { term: 'carrion', reason: 'References carrion' }
+    ];
+    const REVIEW_RULES = ['leather', 'gelatin', 'collagen', 'suede', 'fur', 'brush', 'perfume', 'fragrance', 'enzyme'];
+
+    let activeHalalFilter = 'all';
+    function setHalalFilter(filterVal) {
+      activeHalalFilter = filterVal || 'all';
+      document.querySelectorAll('.halal-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.hfilter === activeHalalFilter);
+      });
+      if (typeof renderPartners === 'function') renderPartners();
+    }
+
+    function normalizeHalalStatus(status) {
+      const s = String(status || '').toLowerCase();
+      if (s === 'non_halal' || s === 'non-halal' || s === 'haram') return 'non_halal';
+      if (s === 'halal_pending' || s === 'pending' || s === 'needs_review' || s === 'review') return 'needs_review';
+      return 'halal';
+    }
+
+    function evaluateHalalListing({ title = '', category = '', fabric = '', climateNote = '', certified = false, declaration = 'auto' }) {
+      const haystack = `${title} ${category} ${fabric} ${climateNote}`.toLowerCase();
+      const reasons = [];
+      for (const rule of HARAM_RULES) {
+        const escaped = rule.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`\\b${escaped}\\b`, 'i').test(haystack)) {
+          reasons.push(rule.reason);
+        }
+      }
+      if (declaration === 'non_halal') {
+        const merged = reasons.length ? reasons : ['Declared NON-HALAL / HARAM by seller'];
+        return { status: 'non_halal', reasons: merged };
+      }
+      if (reasons.length > 0) {
+        return { status: 'non_halal', reasons };
+      }
+      if (declaration === 'needs_review') {
+        return { status: 'needs_review', reasons: ['Marked for Halal compliance review by seller'] };
+      }
+      const needsReview = REVIEW_RULES.some((term) => new RegExp(`\\b${term}\\b`, 'i').test(haystack));
+      if (needsReview && !certified) {
+        return {
+          status: 'needs_review',
+          reasons: ['Sensitive material (e.g. leather/fragrance) without Halal certification']
+        };
+      }
+      if (declaration === 'halal' || certified) {
+        return { status: 'halal', reasons: [] };
+      }
+      return { status: 'halal', reasons: [] };
+    }
+
+    function updatePostHalalPreview() {
+      const box = document.getElementById('postHalalPreview');
+      if (!box) return;
+      const title = (document.getElementById('postTitleInput')?.value || '').trim();
+      const category = document.getElementById('postCategorySelect')?.value || '';
+      const fabric = (document.getElementById('postFabricInput')?.value || '').trim();
+      const climateNote = (document.getElementById('postNotesInput')?.value || '').trim();
+      const certified = Boolean(document.getElementById('postHalalCertInput')?.checked);
+      const declaration = document.getElementById('postHalalDeclarationSelect')?.value || 'auto';
+
+      if (!title && !fabric && !climateNote && declaration === 'auto') {
+        box.className = 'halal-preview-box needs_review';
+        box.textContent = 'Enter product title, fabric, or notes to preview automated Halal / Non-Halal screening.';
+        return;
+      }
+
+      const check = evaluateHalalListing({ title, category, fabric, climateNote, certified, declaration });
+      if (check.status === 'non_halal') {
+        box.className = 'halal-preview-box haram';
+        box.innerHTML = `<strong>NON-HALAL / HARAM DETECTED:</strong> Buyers &amp; partners will see a red NON-HALAL warning label and highlighted card (${check.reasons.join(', ')}).`;
+      } else if (check.status === 'needs_review') {
+        box.className = 'halal-preview-box needs_review';
+        box.innerHTML = `<strong>NEEDS REVIEW:</strong> ${check.reasons.join(', ')}.`;
+      } else {
+        box.className = 'halal-preview-box';
+        box.innerHTML = '<strong>HALAL COMPLIANT:</strong> Ready to publish with a Halal badge.';
+      }
+    }
+
+    function renderHalalBadgeHtml(listing) {
+      const rawStatus = listing?.halalStatus || listing?.product?.halalStatus || 'halal';
+      const status = normalizeHalalStatus(rawStatus);
+      const reasons = listing?.halalReasons || listing?.product?.halalReasons || [];
+      const label = status === 'non_halal' ? 'NON-HALAL / HARAM' : status === 'needs_review' ? 'NEEDS REVIEW' : 'HALAL';
+      const reasonsHtml = (status === 'non_halal' && Array.isArray(reasons) && reasons.length)
+        ? `<ul class="halal-reasons">${reasons.map(r => `<li>${String(r).replace(/</g, '&lt;')}</li>`).join('')}</ul>`
+        : '';
+      return `<span class="halal-badge ${status === 'non_halal' ? 'haram' : status}">${label}</span>${reasonsHtml}`;
+    }
+
+['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput','postHalalDeclarationSelect'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
+<script>
     const API_BASE = window.location.origin.startsWith('http') && !window.location.origin.includes('null') ? '' : 'http://localhost:3000';
     let backendConnected = false;
 
@@ -2300,7 +2621,7 @@
                 <button type="button" class="trust-badge ${trust.badgeClass}" style="cursor:pointer;" title="Click for trust score calculation & reasoning" onclick="openTrustBreakdownModal('${p.id}')">★ ${trust.tier} (${trust.score})</button>
                 ${halalBadge}
                 ${haramBadge}
-                <span class="rating-row"><span class="rating-stars">★★★★★</span> <strong>${ratingVal}</strong> (${reviewVal}) • ${onTimeVal}% on-time</span>
+                ${trust.hasHistory ? `<span class="rating-row"><span class="rating-stars">★★★★★</span> <strong>${ratingVal}</strong> (${reviewVal}) • ${onTimeVal}% on-time</span>` : `<span class="rating-row">No trades yet</span>`}
                 <button type="button" class="${followClass}" onclick="toggleFollowPartner('${p.id}')">${followLabel}</button>
               </div>
               <div class="partner-meta"><span>📍 ${p.city}</span> <span class="contact-highlight">${p.contactName} • ${p.contactRole}</span></div>
@@ -2493,7 +2814,7 @@
       const selected = state.compareIds.map(id => partners.find(p => p.id === id)).filter(Boolean);
       document.getElementById('compareContainer').innerHTML = !selected.length
         ? `<p style="font-size:13.5px;color:var(--text-secondary);">${t('noCompareSelected')}</p>`
-        : `<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Partner</th>${selected.map(p => `<td><strong>${p.name}</strong></td>`).join('')}</tr></thead><tbody><tr><th>MOQ</th>${selected.map(p => `<td>${p.moq} pcs</td>`).join('')}</tr><tr><th>Price</th>${selected.map(p => `<td>${formatDualPrice(p.priceUsd)}</td>`).join('')}</tr><tr><th>Halal Verification</th>${selected.map(p => `<td>${p.halalCertId ? '✓ ' + p.halalCertId : 'Pending'}</td>`).join('')}</tr><tr><th>Supplier Rating</th>${selected.map(p => `<td>★ ${Number(p.rating || 4.6).toFixed(1)} (${p.reviewCount || 40} reviews, ${p.onTimePct || 95}% on-time)</td>`).join('')}</tr></tbody></table></div>`;
+        : `<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Partner</th>${selected.map(p => `<td><strong>${p.name}</strong></td>`).join('')}</tr></thead><tbody><tr><th>MOQ</th>${selected.map(p => `<td>${p.moq} pcs</td>`).join('')}</tr><tr><th>Price</th>${selected.map(p => `<td>${formatDualPrice(p.priceUsd)}</td>`).join('')}</tr><tr><th>Halal Verification</th>${selected.map(p => `<td>${p.halalCertId ? '✓ ' + p.halalCertId : 'Pending'}</td>`).join('')}</tr><tr><th>Supplier Rating</th>${selected.map(p => `<td>${(p.completedOrders || p.platformTenureMonths) ? `★ ${Number(p.rating || 0).toFixed(1)} (${p.reviewCount || 0} reviews, ${p.onTimePct || 0}% on-time)` : 'No trades yet'}</td>`).join('')}</tr></tbody></table></div>`;
 
       const actorId = getActiveActorId();
       const inquiries = state.inquiriesByPartner[actorId] || [];
@@ -2586,116 +2907,6 @@
       setInterval(() => { if (backendConnected) syncFromBackend(); }, 5000);
     })();
   </script>
-  <script src="./framework-engine.js"></script>
-  <script>if(window.ApparelBizFramework){window.ApparelBizFramework.runFrameworkQuickCheck();}</script>
-<script>
-    // Automated Halal Screening Engine (Client-side & Backend-synced)
-    const HARAM_RULES = [
-      { term: 'pork', reason: 'Contains pork' },
-      { term: 'porcine', reason: 'Contains porcine material' },
-      { term: 'pigskin', reason: 'Contains pigskin leather' },
-      { term: 'hog', reason: 'Contains hog-derived material' },
-      { term: 'lard', reason: 'Contains lard' },
-      { term: 'bacon', reason: 'Contains bacon' },
-      { term: 'ham', reason: 'Contains ham' },
-      { term: 'alcohol', reason: 'Contains alcohol' },
-      { term: 'ethanol', reason: 'Contains ethanol' },
-      { term: 'wine', reason: 'Contains wine' },
-      { term: 'beer', reason: 'Contains beer' },
-      { term: 'liquor', reason: 'Contains liquor' },
-      { term: 'blood', reason: 'Contains blood-derived material' },
-      { term: 'carrion', reason: 'References carrion' }
-    ];
-    const REVIEW_RULES = ['leather', 'gelatin', 'collagen', 'suede', 'fur', 'brush', 'perfume', 'fragrance', 'enzyme'];
-
-    let activeHalalFilter = 'all';
-    function setHalalFilter(filterVal) {
-      activeHalalFilter = filterVal || 'all';
-      document.querySelectorAll('.halal-filter-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.hfilter === activeHalalFilter);
-      });
-      if (typeof renderPartners === 'function') renderPartners();
-    }
-
-    function normalizeHalalStatus(status) {
-      const s = String(status || '').toLowerCase();
-      if (s === 'non_halal' || s === 'non-halal' || s === 'haram') return 'non_halal';
-      if (s === 'halal_pending' || s === 'pending' || s === 'needs_review' || s === 'review') return 'needs_review';
-      return 'halal';
-    }
-
-    function evaluateHalalListing({ title = '', category = '', fabric = '', climateNote = '', certified = false, declaration = 'auto' }) {
-      const haystack = `${title} ${category} ${fabric} ${climateNote}`.toLowerCase();
-      const reasons = [];
-      for (const rule of HARAM_RULES) {
-        const escaped = rule.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (new RegExp(`\\b${escaped}\\b`, 'i').test(haystack)) {
-          reasons.push(rule.reason);
-        }
-      }
-      if (declaration === 'non_halal') {
-        const merged = reasons.length ? reasons : ['Declared NON-HALAL / HARAM by seller'];
-        return { status: 'non_halal', reasons: merged };
-      }
-      if (reasons.length > 0) {
-        return { status: 'non_halal', reasons };
-      }
-      if (declaration === 'needs_review') {
-        return { status: 'needs_review', reasons: ['Marked for Halal compliance review by seller'] };
-      }
-      const needsReview = REVIEW_RULES.some((term) => new RegExp(`\\b${term}\\b`, 'i').test(haystack));
-      if (needsReview && !certified) {
-        return {
-          status: 'needs_review',
-          reasons: ['Sensitive material (e.g. leather/fragrance) without Halal certification']
-        };
-      }
-      if (declaration === 'halal' || certified) {
-        return { status: 'halal', reasons: [] };
-      }
-      return { status: 'halal', reasons: [] };
-    }
-
-    function updatePostHalalPreview() {
-      const box = document.getElementById('postHalalPreview');
-      if (!box) return;
-      const title = (document.getElementById('postTitleInput')?.value || '').trim();
-      const category = document.getElementById('postCategorySelect')?.value || '';
-      const fabric = (document.getElementById('postFabricInput')?.value || '').trim();
-      const climateNote = (document.getElementById('postNotesInput')?.value || '').trim();
-      const certified = Boolean(document.getElementById('postHalalCertInput')?.checked);
-      const declaration = document.getElementById('postHalalDeclarationSelect')?.value || 'auto';
-
-      if (!title && !fabric && !climateNote && declaration === 'auto') {
-        box.className = 'halal-preview-box needs_review';
-        box.textContent = 'Enter product title, fabric, or notes to preview automated Halal / Non-Halal screening.';
-        return;
-      }
-
-      const check = evaluateHalalListing({ title, category, fabric, climateNote, certified, declaration });
-      if (check.status === 'non_halal') {
-        box.className = 'halal-preview-box haram';
-        box.innerHTML = `<strong>NON-HALAL / HARAM DETECTED:</strong> Buyers &amp; partners will see a red NON-HALAL warning label and highlighted card (${check.reasons.join(', ')}).`;
-      } else if (check.status === 'needs_review') {
-        box.className = 'halal-preview-box needs_review';
-        box.innerHTML = `<strong>NEEDS REVIEW:</strong> ${check.reasons.join(', ')}.`;
-      } else {
-        box.className = 'halal-preview-box';
-        box.innerHTML = '<strong>HALAL COMPLIANT:</strong> Ready to publish with a Halal badge.';
-      }
-    }
-
-    function renderHalalBadgeHtml(listing) {
-      const rawStatus = listing?.halalStatus || listing?.product?.halalStatus || 'halal';
-      const status = normalizeHalalStatus(rawStatus);
-      const reasons = listing?.halalReasons || listing?.product?.halalReasons || [];
-      const label = status === 'non_halal' ? 'NON-HALAL / HARAM' : status === 'needs_review' ? 'NEEDS REVIEW' : 'HALAL';
-      const reasonsHtml = (status === 'non_halal' && Array.isArray(reasons) && reasons.length)
-        ? `<ul class="halal-reasons">${reasons.map(r => `<li>${String(r).replace(/</g, '&lt;')}</li>`).join('')}</ul>`
-        : '';
-      return `<span class="halal-badge ${status === 'non_halal' ? 'haram' : status}">${label}</span>${reasonsHtml}`;
-    }
-
-['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput','postHalalDeclarationSelect'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
+  <script>window.ApparelBizFramework&&window.ApparelBizFramework.runFrameworkQuickCheck();</script>
 </body>
 </html>
