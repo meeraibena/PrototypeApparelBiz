@@ -282,6 +282,73 @@
       color: #92400e;
     }
 
+  
+    /* Non-Halal / Halal Status Awareness Styles */
+    .halal-status-banner {
+      margin-top: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .halal-status-banner.non_halal,
+    .halal-status-banner.haram {
+      background: #ffe4e6;
+      border: 1.5px solid #e11d48;
+      color: #881337;
+    }
+    .halal-status-banner.needs_review {
+      background: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #78350f;
+    }
+    .halal-status-banner.halal {
+      background: #dcfce7;
+      border: 1.5px solid #15803d;
+      color: #14532d;
+    }
+    .product-chip.is-non-halal {
+      background: #ffe4e6 !important;
+      border-color: #e11d48 !important;
+      color: #881337 !important;
+    }
+    .product-chip.is-needs-review {
+      background: #fef3c7 !important;
+      border-color: #d97706 !important;
+      color: #78350f !important;
+    }
+    .partner-card.has-non-halal,
+    .listing-card-haram.is-non-halal,
+    .inquiry-row.is-non-halal {
+      background: #fff1f2 !important;
+      border: 2px solid #e11d48 !important;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.16) !important;
+    }
+    .halal-filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .halal-filter-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .halal-filter-pill.active {
+      background: var(--accent-crimson);
+      border-color: var(--accent-crimson);
+      color: #fff;
+    }
+
   </style>
 </head>
 <body>
@@ -544,6 +611,13 @@
         </div>
 
         <div class="pill-row" id="categoryPills"></div>
+        <div class="halal-filter-bar" id="halalStatusFilterBar">
+          <span style="font-size:12px;font-weight:700;color:var(--text-secondary);">Halal Status:</span>
+          <button type="button" class="halal-filter-pill active" data-hfilter="all" onclick="setHalalFilter('all')">All Listings</button>
+          <button type="button" class="halal-filter-pill" data-hfilter="halal" onclick="setHalalFilter('halal')">Halal Only</button>
+          <button type="button" class="halal-filter-pill" data-hfilter="non_halal" onclick="setHalalFilter('non_halal')">NON-HALAL / HARAM</button>
+          <button type="button" class="halal-filter-pill" data-hfilter="needs_review" onclick="setHalalFilter('needs_review')">Needs Review</button>
+        </div>
 
         <div class="sliders-grid">
           <div class="slider-box">
@@ -603,9 +677,20 @@
             <input type="text" class="form-input" id="postNotesInput" required />
           </div>
           
-          <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-            <input type="checkbox" id="postHalalCertInput" />
-            <label for="postHalalCertInput" style="margin:0;font-weight:500;">Seller declares Halal / compliant sourcing</label>
+          <div class="spec-grid-2" style="margin-bottom:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="postHalalDeclarationSelect">Halal / Compliance Declaration</label>
+              <select class="form-select" id="postHalalDeclarationSelect">
+                <option value="auto">Auto-Screen (Recommended)</option>
+                <option value="halal">Declare Halal / Certified</option>
+                <option value="non_halal">Declare NON-HALAL / HARAM</option>
+                <option value="needs_review">Mark as Needs Review</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:0;padding-top:20px;">
+              <input type="checkbox" id="postHalalCertInput" />
+              <label for="postHalalCertInput" style="margin:0;font-weight:500;">Seller declares Halal / compliant sourcing</label>
+            </div>
           </div>
           <div id="postHalalPreview" class="halal-preview-box needs_review">
             Enter product title, fabric, or notes to preview automated Halal screening.
@@ -1726,7 +1811,9 @@
         if (!target || !item.product) return;
         const derivedId = `${item.product.id}-${target.id}`;
         activeIds.add(derivedId);
-        const merged = { ...item.product, id: derivedId, isCustom: true };
+        const mergedStatus = normalizeHalalStatus(item.product.halalStatus || item.halalStatus || 'halal');
+        const mergedReasons = item.product.halalReasons || item.halalReasons || [];
+        const merged = { ...item.product, id: derivedId, isCustom: true, halalStatus: mergedStatus, halalReasons: mergedReasons };
         const idx = target.products.findIndex(pr => pr.id === derivedId);
         if (idx >= 0) target.products[idx] = merged;
         else target.products.unshift(merged);
@@ -1961,7 +2048,8 @@
       const climateNote = document.getElementById('postNotesInput').value.trim();
 
       const certified = Boolean(document.getElementById('postHalalCertInput')?.checked);
-      const halalCheck = evaluateHalalListing({ title, category, fabric, climateNote, certified });
+      const declaration = document.getElementById('postHalalDeclarationSelect')?.value || 'auto';
+      const halalCheck = evaluateHalalListing({ title, category, fabric, climateNote, certified, declaration });
       const listing = {
         id: 'listing-' + Date.now(),
         ownerEmail: state.account.email,
@@ -1972,6 +2060,9 @@
         halalCertified: certified,
         product: {
           id: 'prod-' + Date.now(),
+          halalStatus: halalCheck.status,
+          halalReasons: halalCheck.reasons,
+          halalCertified: certified,
           name: title,
           sku: 'CST-' + Math.floor(100 + Math.random() * 900),
           priceUsd,
@@ -1994,8 +2085,8 @@
       document.getElementById('postListingPanel').style.display = 'none';
       await syncFromBackend();
       updatePostHalalPreview();
-      if (halalCheck.status === 'haram') {
-        showToast(`${title} — Flagged & highlighted as HARAM`);
+      if (halalCheck.status === 'non_halal') {
+        showToast(`${title} — Published & highlighted as NON-HALAL / HARAM`);
       } else {
         showToast(`${title} — ${halalCheck.status === 'needs_review' ? 'Needs Review' : 'Halal'}`);
       }
@@ -2025,7 +2116,7 @@
         return;
       }
       container.innerHTML = mine.map(item => `
-        <div class="inquiry-row ${item.halalStatus === 'haram' ? 'is-haram' : ''}">
+        <div class="inquiry-row ${normalizeHalalStatus(item.halalStatus || item.product?.halalStatus) === 'non_halal' ? 'is-non-halal is-haram' : ''}">
           <div>
             <strong>${item.product.name}</strong> ${renderHalalBadgeHtml(item)}
             <div style="font-size:12.5px;color:var(--text-secondary);">${item.product.fabric} • MOQ ${item.product.moq} pcs • ${formatDualPrice(item.product.priceUsd)}</div>
@@ -2094,6 +2185,12 @@
         if (activeCategory !== 'All Categories' && !p.categories.includes(activeCategory)) return false;
         if (p.moq > maxMoq || p.priceUsd > maxPrice) return false;
         if (halalOnly && !p.halalCertId) return false;
+        if (activeHalalFilter !== 'all') {
+          const statuses = p.products.map(pr => normalizeHalalStatus(pr.halalStatus));
+          if (activeHalalFilter === 'non_halal' && !statuses.includes('non_halal')) return false;
+          if (activeHalalFilter === 'needs_review' && !statuses.includes('needs_review')) return false;
+          if (activeHalalFilter === 'halal' && statuses.includes('non_halal')) return false;
+        }
         if (excludeHaram && fw && typeof fw.scanTextForHaram === 'function') {
           const hayMat = [p.fabricSpec, ...p.products.map(pr => pr.fabric || '')].join(' ');
           if (!fw.scanTextForHaram(hayMat).clean) return false;
@@ -2125,8 +2222,14 @@
         const reviewVal = p.reviewCount || 40;
         const onTimeVal = p.onTimePct || 95;
 
+        const hasNonHalalProduct = p.products.some(pr => normalizeHalalStatus(pr.halalStatus) === 'non_halal');
+        const nonHalalProducts = p.products.filter(pr => normalizeHalalStatus(pr.halalStatus) === 'non_halal');
+        const partnerCardClass = hasNonHalalProduct ? 'partner-card has-non-halal' : 'partner-card';
+        const partnerAlertBanner = hasNonHalalProduct
+          ? `<div class="halal-status-banner non_halal">⚠ <strong>NON-HALAL / HARAM LISTING ALERT:</strong> ${nonHalalProducts.map(pr => pr.name).join(', ')} is flagged as NON-HALAL so buyers are aware before inquiring.</div>`
+          : '';
         return `
-          <article class="partner-card">
+          <article class="${partnerCardClass}">
             <div class="partner-visual">
               <img src="${p.image}" alt="${p.name}" />
               <div class="visual-overlay">
@@ -2148,7 +2251,13 @@
               <div class="spec-line"><strong>${t('specialtyLabel')}</strong> ${p.fabricSpec}</div>
               <div class="climate-line"><strong>${t('climateFitLabel')}</strong> ${p.climateFit}</div>
               <div class="product-chips">
-                ${p.products.map(pr => `<button type="button" class="product-chip" onclick="openInspectModal('${p.id}', 'products', '${pr.id}')">🧵 ${pr.name} • $${pr.priceUsd.toFixed(2)}</button>`).join('')}
+                ${p.products.map(pr => {
+                  const st = normalizeHalalStatus(pr.halalStatus);
+                  const chipCls = st === 'non_halal' ? 'product-chip is-non-halal' : st === 'needs_review' ? 'product-chip is-needs-review' : 'product-chip';
+                  const tag = st === 'non_halal' ? ' [NON-HALAL]' : st === 'needs_review' ? ' [REVIEW]' : ' [HALAL]';
+                  return `<button type="button" class="${chipCls}" onclick="openInspectModal('${p.id}', 'products', '${pr.id}')">🧵 ${pr.name}${tag} • $${pr.priceUsd.toFixed(2)}</button>`;
+                }).join('')}
+                ${partnerAlertBanner}
               </div>
             </div>
             <div class="partner-aside">
@@ -2195,7 +2304,14 @@
 
       switchInspectTab(tab);
       const prod = partner.products.find(pr => pr.id === currentInspectProductId) || partner.products[0];
+      const prodStatus = normalizeHalalStatus(prod.halalStatus);
+      const prodBanner = prodStatus === 'non_halal'
+        ? `<div class="halal-status-banner non_halal" style="margin-bottom:12px;">⚠ <strong>NON-HALAL / HARAM PRODUCT:</strong> This listing is explicitly marked as NON-HALAL so buyers are aware of its Halal status. (${(prod.halalReasons || ['Non-Halal material']).join(', ')})</div>`
+        : prodStatus === 'needs_review'
+        ? `<div class="halal-status-banner needs_review" style="margin-bottom:12px;">⏳ <strong>NEEDS REVIEW:</strong> Halal certification or material review pending.</div>`
+        : `<div class="halal-status-banner halal" style="margin-bottom:12px;">✓ <strong>HALAL COMPLIANT:</strong> Screened as Halal / compliant.</div>`;
       document.getElementById('selectedProductDetail').innerHTML = `
+        ${prodBanner}
         <div class="spec-grid-2">
           <div class="spec-box"><div class="spec-box-label">${t('itemLabel')}</div><div class="spec-box-val">${prod.name} (${prod.sku})</div></div>
           <div class="spec-box"><div class="spec-box-label">${t('unitPriceMoqLabel')}</div><div class="spec-box-val">${formatDualPrice(prod.priceUsd)} • ${prod.moq} pcs</div></div>
@@ -2436,7 +2552,23 @@
     ];
     const REVIEW_RULES = ['leather', 'gelatin', 'collagen', 'suede', 'fur', 'brush', 'perfume', 'fragrance', 'enzyme'];
 
-    function evaluateHalalListing({ title = '', category = '', fabric = '', climateNote = '', certified = false }) {
+    let activeHalalFilter = 'all';
+    function setHalalFilter(filterVal) {
+      activeHalalFilter = filterVal || 'all';
+      document.querySelectorAll('.halal-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.hfilter === activeHalalFilter);
+      });
+      if (typeof renderPartners === 'function') renderPartners();
+    }
+
+    function normalizeHalalStatus(status) {
+      const s = String(status || '').toLowerCase();
+      if (s === 'non_halal' || s === 'non-halal' || s === 'haram') return 'non_halal';
+      if (s === 'needs_review' || s === 'review') return 'needs_review';
+      return 'halal';
+    }
+
+    function evaluateHalalListing({ title = '', category = '', fabric = '', climateNote = '', certified = false, declaration = 'auto' }) {
       const haystack = `${title} ${category} ${fabric} ${climateNote}`.toLowerCase();
       const reasons = [];
       for (const rule of HARAM_RULES) {
@@ -2445,8 +2577,15 @@
           reasons.push(rule.reason);
         }
       }
+      if (declaration === 'non_halal') {
+        const merged = reasons.length ? reasons : ['Declared NON-HALAL / HARAM by seller'];
+        return { status: 'non_halal', reasons: merged };
+      }
       if (reasons.length > 0) {
-        return { status: 'haram', reasons };
+        return { status: 'non_halal', reasons };
+      }
+      if (declaration === 'needs_review') {
+        return { status: 'needs_review', reasons: ['Marked for Halal compliance review by seller'] };
       }
       const needsReview = REVIEW_RULES.some((term) => new RegExp(`\\b${term}\\b`, 'i').test(haystack));
       if (needsReview && !certified) {
@@ -2454,6 +2593,9 @@
           status: 'needs_review',
           reasons: ['Sensitive material (e.g. leather/fragrance) without Halal certification']
         };
+      }
+      if (declaration === 'halal' || certified) {
+        return { status: 'halal', reasons: [] };
       }
       return { status: 'halal', reasons: [] };
     }
@@ -2466,36 +2608,38 @@
       const fabric = (document.getElementById('postFabricInput')?.value || '').trim();
       const climateNote = (document.getElementById('postNotesInput')?.value || '').trim();
       const certified = Boolean(document.getElementById('postHalalCertInput')?.checked);
+      const declaration = document.getElementById('postHalalDeclarationSelect')?.value || 'auto';
 
-      if (!title && !fabric && !climateNote) {
+      if (!title && !fabric && !climateNote && declaration === 'auto') {
         box.className = 'halal-preview-box needs_review';
-        box.textContent = 'Enter product title, fabric, or notes to preview automated Halal screening.';
+        box.textContent = 'Enter product title, fabric, or notes to preview automated Halal / Non-Halal screening.';
         return;
       }
 
-      const check = evaluateHalalListing({ title, category, fabric, climateNote, certified });
-      if (check.status === 'haram') {
+      const check = evaluateHalalListing({ title, category, fabric, climateNote, certified, declaration });
+      if (check.status === 'non_halal') {
         box.className = 'halal-preview-box haram';
-        box.innerHTML = `<strong>HARAM DETECTED:</strong> Will be labeled and highlighted as HARAM (${check.reasons.join(', ')}).`;
+        box.innerHTML = `<strong>NON-HALAL / HARAM DETECTED:</strong> Buyers &amp; partners will see a red NON-HALAL warning label and highlighted card (${check.reasons.join(', ')}).`;
       } else if (check.status === 'needs_review') {
         box.className = 'halal-preview-box needs_review';
         box.innerHTML = `<strong>NEEDS REVIEW:</strong> ${check.reasons.join(', ')}.`;
       } else {
         box.className = 'halal-preview-box';
-        box.innerHTML = '<strong>HALAL CHECK PASSED:</strong> Ready to publish as Halal.';
+        box.innerHTML = '<strong>HALAL COMPLIANT:</strong> Ready to publish with a Halal badge.';
       }
     }
 
     function renderHalalBadgeHtml(listing) {
-      const status = listing?.halalStatus || listing?.product?.halalStatus || 'halal';
+      const rawStatus = listing?.halalStatus || listing?.product?.halalStatus || 'halal';
+      const status = normalizeHalalStatus(rawStatus);
       const reasons = listing?.halalReasons || listing?.product?.halalReasons || [];
-      const label = status === 'haram' ? 'HARAM' : status === 'needs_review' ? 'NEEDS REVIEW' : 'HALAL';
-      const reasonsHtml = (status === 'haram' && Array.isArray(reasons) && reasons.length)
+      const label = status === 'non_halal' ? 'NON-HALAL / HARAM' : status === 'needs_review' ? 'NEEDS REVIEW' : 'HALAL';
+      const reasonsHtml = (status === 'non_halal' && Array.isArray(reasons) && reasons.length)
         ? `<ul class="halal-reasons">${reasons.map(r => `<li>${String(r).replace(/</g, '&lt;')}</li>`).join('')}</ul>`
         : '';
-      return `<span class="halal-badge ${status}">${label}</span>${reasonsHtml}`;
+      return `<span class="halal-badge ${status === 'non_halal' ? 'haram' : status}">${label}</span>${reasonsHtml}`;
     }
 
-['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
+['postTitleInput','postCategorySelect','postFabricInput','postNotesInput','postHalalCertInput','postHalalDeclarationSelect'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', updatePostHalalPreview); el.addEventListener('change', updatePostHalalPreview); } });</script>
 </body>
 </html>
