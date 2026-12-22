@@ -544,6 +544,49 @@
         <div id="myPostedListingsContainer"></div>
       </div>
 
+      
+      <div class="filter-panel" id="frameworkCompliancePanel" style="border-left: 4px solid var(--accent-emerald);">
+        <div class="panel-title-row" style="margin-bottom:10px;">
+          <div style="font-weight:700;font-size:15px;">Integrated Framework Filters (Syar'i • Halal • Eco • AQL 2.5 • 3PL)</div>
+          <span class="verified-badge">Framework v4 Active</span>
+        </div>
+        <div class="spec-grid-2" style="margin-bottom:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="fwModestyProfile">Modesty / Syar'i Profile</label>
+            <select class="form-select" id="fwModestyProfile" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()">
+              <option value="syari-loose">Syar'i Loose-Fitting</option>
+              <option value="standard-modest">Standard Modest</option>
+              <option value="khimar-set">Khimar / Full Coverage Set</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="fwMoqTier">Factory MOQ Tier</label>
+            <select class="form-select" id="fwMoqTier" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()">
+              <option value="50-100">50–100 pcs (Small Batch)</option>
+              <option value="~200" selected>~200 pcs (Standard)</option>
+              <option value=">=300">≥300 pcs (Bulk)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="fwCustomsLane">Cross-Border SLA &amp; 3PL Lane</label>
+            <select class="form-select" id="fwCustomsLane" onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()">
+              <option value="cn-id-sea-lcl">CN→ID Sea LCL (FOB/CIF)</option>
+              <option value="cn-id-air-express">CN→ID Air Express (1–15d sample)</option>
+              <option value="cn-id-bonded-3pl">CN→ID Bonded 3PL Hub</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;display:flex;align-items:flex-end;gap:8px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;padding-bottom:8px;">
+              <input type="checkbox" id="fwExcludeHaram" checked onchange="window.ApparelBizFramework && window.ApparelBizFramework.runFrameworkQuickCheck()" />
+              Exclude Haram Materials &amp; Alcohol Dyes
+            </label>
+          </div>
+        </div>
+        <div id="fwQuickResult" style="font-size:12.5px;background:var(--accent-emerald-bg);color:var(--accent-emerald);padding:8px 12px;border-radius:6px;">
+          Ready — adjust filters above to run Syar'i, Halal, Eco &amp; AQL 2.5 checks.
+        </div>
+      </div>
+
       <div class="results-header">
         <div class="results-title" id="resultsHeading">Verified Cross-Border Partners</div>
         <div style="font-size: 13px; color: var(--text-secondary);" id="resultsCountLabel">Showing 0 partners</div>
@@ -2227,5 +2270,7 @@
       setInterval(() => { if (backendConnected) syncFromBackend(); }, 5000);
     })();
   </script>
+  <script src="./framework-engine.js"></script>
+  <script>if(window.ApparelBizFramework){window.ApparelBizFramework.runFrameworkQuickCheck();}</script>
 </body>
 </html>
